@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>试试轻点背面 · 敲两下记账</title>
+  <meta name="description" content="用一张示例账单，试试你的 iPhone 能不能识别背面轻点。">
+  <style>
+    :root { --bg: #f2f2f7; --card: white; --text: #131316; --muted: #606067; --blue: #0064d8; --tint: #edf4ff; --line: #e2e2e7 }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg: black; --card: #1c1c1e; --text: #f8f8fa; --muted: #b0b0b8; --blue: #6cb1ff; --tint: #18304e; --line: #38383a }
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif }
+    main { max-width: 560px; margin: auto; padding: calc(12px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)) }
+    a { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; color: var(--blue); text-decoration: none }
+    a::before { content:""; width: 10px; height: 10px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg) }
+    h1,h2,p { margin: 0 }
+    h1 { margin: 17px 0 9px; font-size: clamp(24px, 6.9vw, 29px); line-height: 1.25; letter-spacing: -.6px }
+    p { text-wrap: pretty }
+    article { margin: 23px 0 20px; padding: 26px 20px 17px; border-radius: 22px; background: var(--card); text-align: center }
+    svg { display: block; margin: auto; padding: 11px; background: var(--tint); color: var(--blue); border-radius: 50% }
+    h2 { font-size: 19px; font-weight: 550; margin: 10px 0 1px }
+    .amount { font-size: 44px; font-weight: 650; letter-spacing: -1px; line-height: 1.38; font-variant-numeric: tabular-nums }
+    .caption { font-size: 14px; color: var(--muted); padding-top: 13px; margin-top: 16px; border-top: 1px dashed var(--line) }
+    section { padding: 0 4px }
+    section p + p { color: var(--muted); font-size: 15px; margin-top: 12px }
+    @media (max-height: 690px) {
+      h1 { margin-top: 8px }
+      article { margin: 14px 0; padding: 17px; }
+      .caption { padding-top: 8px; margin-top: 7px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="./index.html">安装说明</a>
+    <h1>试试敲两下手机背面</h1>
+    <p>让屏幕停在这一页。用食指在 iPhone 背面的苹果标志附近快速敲两下，就像敲门一样。</p>
+    <article aria-label="示例账单">
+      <svg width="56" height="56" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 13h21v6c0 7-4 10-10.5 10S5 26 5 19ZM26 15h3a4.5 4.5 0 0 1 0 9h-4M4 32h24M11 9c3-3-3-3 0-6m6 6c3-3-3-3 0-6m6 6c3-3-3-3 0-6"/>
+      </svg>
+      <h2>春日咖啡（示例）</h2>
+      <p class="amount">-16.50</p>
+      <p class="caption">这笔钱是虚构的，不会扣款。</p>
+    </article>
+    <section aria-label="怎么知道成功了">
+      <p>如果手机问能不能发给 Scriptable，点「允许一次」。</p>
+      <p>看到「核对识别结果」就成功了。检查一下店名和金额，试完点<b>「取消」</b>，免得账本里多出一杯咖啡。</p>
+    </section>
+  </main>
+</body>
+</html>

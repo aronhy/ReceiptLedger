@@ -94,12 +94,14 @@
     .label[lang], details a, .control { white-space: nowrap }
     .gesture {
       position: relative; overflow: hidden; isolation: isolate;
-      padding: 18px clamp(109px, 29vw, 153px) 18px var(--inset); text-wrap: pretty;
+      padding: 18px clamp(109px, 29vw, 153px) 5px var(--inset); text-wrap: pretty;
     }
     .gesture p + p { margin-top: 10px }
     .gesture b { font-weight: 600; white-space: nowrap }
     .iphone { position: absolute; z-index: -1; bottom: -2px; right: -1px; width: clamp(106px,28vw,126px) }
     .note { margin: 9px 10px 0 }
+    .try { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; text-decoration: none; font-weight: 500 }
+    .try::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg) }
     details { position: relative; padding: 0 var(--inset) }
     summary {
       list-style: none; display: flex; align-items: center; justify-content: space-between;
@@ -230,6 +232,7 @@
     <div class="group gesture">
       <p>打开「设置」→「辅助功能」→<span class="control">「触控」</span>，滑到底部，点<span class="control">「轻点背面」</span>。</p>
       <p>选「轻点两下」，再选<b>「敲两下记账」</b>。</p>
+      <a class="try" href="./try.html">拿示例账单试试</a>
       <svg class="iphone" viewBox="0 0 150 163" aria-hidden="true">
         <defs>
           <linearGradient id="rim" x2="1" y2=".5"><stop stop-color="#8797ad"/><stop offset=".22" stop-color="#e7f1ff"/><stop offset=".65" stop-color="#abbad0"/><stop offset="1" stop-color="#61718c"/></linearGradient>
@@ -258,11 +261,17 @@
         </g>
       </svg>
     </div>
-    <p class="note">第一次用时，按提示允许打开 Scriptable。只想试试的话，点「取消」就不会入账。</p>
+    <p class="note">拿起手机，用食指在背面苹果标志附近快速敲两下。如果系统问能不能发给 Scriptable，点「允许一次」。</p>
   </section>
   <section aria-labelledby="help">
     <h2 id="help">常见问题</h2>
     <div class="group">
+      <details>
+        <summary>敲了两下没反应，怎么办？</summary>
+        <p>先解锁 iPhone，打开一笔账单的详情。握住手机，在背面中间连敲两下，像敲门一样。可以试着换个位置或节奏。</p>
+        <p>在「轻点背面」里打开「显示横幅」（如果有），再试一次。顶部出现「轻点两下」，就说明手机认出了手势。检查「轻点两下」选的是「敲两下记账」，别选成了「扫账单记账」。</p>
+        <p>如果手势有反应，账本却没打开，去「快捷指令」里点一次「敲两下记账」，看看有没有权限提示。这样会截到指令列表，看到核对页就点「取消」。</p>
+      </details>
       <details>
         <summary>下载的文件在哪儿？</summary>
         <p>打开「文件」，在「下载项」里找 ReceiptLedger。如果点开后没有跳到 Scriptable，就长按文件，点「共享」，再选 Scriptable。</p>
