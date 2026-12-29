@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""仅打包源码、两条签名指令与说明，不扫描用户目录。"""
+
+import json
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "dist"
+NAME = "ReceiptLedger"
+OUT.mkdir(exist_ok=True)
+source = (ROOT / "ReceiptLedger.js").read_text(encoding="utf-8")
+header, body = source.split("// icon-color: light-green; icon-glyph: wallet;\n", 1)
+if header.count("\n") != 2 or not body.strip():
+    raise ValueError("请检查脚本头和正文")
+doc = {
+    "name": NAME,
+    "icon": {"color": "light-green", "glyph": "wallet"},
+    "always_run_in_app": False,
+    "share_sheet_inputs": [],
+    "script": body,
+}
+script = OUT / "ReceiptLedger.scriptable"
+script.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print(script.name)
+archive = OUT / "ReceiptLedger-iPhone.zip"
+with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+    for file in [script, ROOT / "shortcuts/敲两下记账.shortcut",
+                 ROOT / "shortcuts/扫账单记账.shortcut", ROOT / "README.md", ROOT / "LICENSE"]:
+        bundle.write(file, file.name)
+print(archive.name)

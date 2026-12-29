@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用 iPhone 轻点背面识别微信、支付宝、云闪付账单。下载 ReceiptLedger，核对后记一笔，桌面小组件看预算。">
+<title>敲两下，记一笔 · ReceiptLedger 安装</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#172c21;--muted:#536159;--line:#e3e9e3;--link:#236340;--wash:#eaf2e7;--mint:#c6ea9f;--deep:#1b3b24}
+@media(prefers-color-scheme:dark){:root{--bg:#0c110e;--card:#18211b;--ink:#f1f7ef;--muted:#b1c0b7;--line:#2b3a31;--link:#b9e49d;--wash:#263e2d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:580px;margin:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+header,footer,.brand,.btn{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+header{padding:21px 3px 17px}
+.brand{font-size:17px;font-weight:700;gap:9px;letter-spacing:-.4px}
+.mark{background:var(--deep);color:var(--mint);border-radius:10px;padding:6px;width:32px;height:32px}
+a{color:var(--link);font-weight:600;text-underline-offset:3px}
+header a, footer a{font-size:14px;text-decoration:none}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);color:var(--deep);padding:22px 21px 23px;border-radius:26px}
+.hero svg{position:absolute;right:-9px;bottom:-9px;width:111px;z-index:-1}
+h1,h2,p,ol{margin:0}
+h1{font-size:clamp(26px,7.7vw,36px);line-height:1.35;letter-spacing:-.8px}
+.hero p{font-size:15px;line-height:1.55;margin-top:9px;max-width:calc(100% - 92px);text-wrap:pretty}
+ol{list-style:none;padding:0 19px;margin:14px 0 16px;background:var(--card);border-radius:24px}
+li{display:grid;grid-template-columns:28px 1fr;column-gap:11px;padding:20px 0;align-items:start}
+li+li,details+details{border-top:1px solid var(--line)}
+.num{display:grid;place-items:center;background:var(--wash);color:var(--link);width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:700}
+h2{font-size:18px;line-height:28px}
+li p,details p{color:var(--muted);font-size:15px;margin-top:6px;overflow-wrap:anywhere}
+.btn{justify-content:center;text-decoration:none;color:var(--deep);background:var(--mint);gap:7px;margin-top:13px;border-radius:14px;min-height:48px;line-height:1.35;padding:10px;text-align:center}
+.btn.primary{color:#fff;background:var(--deep)}
+@media(prefers-color-scheme:dark){.btn.primary{background:#87c489;color:#102016}}
+.btn:active{opacity:.8}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+section{background:var(--card);border-radius:20px;padding:0 19px}
+summary{cursor:pointer;font-weight:600;list-style:none;padding:15px 0;position:relative;padding-right:22px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';position:absolute;right:1px;top:10px;color:var(--link);font-size:22px;font-weight:400}
+details[open] summary:after{content:'−'}
+details p{padding:0 0 17px;margin:0}
+footer{font-size:13px;color:var(--muted);padding:18px 4px}
+@media(max-width:355px){main{padding-inline:10px}ol{padding-inline:13px}li{column-gap:8px}.hero{padding:17px}.hero svg{width:92px}.hero p{max-width:calc(100% - 74px)}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 11V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15v-5M22 11h-6a2.5 2.5 0 0 0 0 5h6Z"/></svg>ReceiptLedger</span><a href="https://github.com/aronhy/ReceiptLedger">GitHub ↗</a></header>
+<div class="hero">
+<h1>敲两下，记一笔</h1>
+<p>打开微信或支付宝的单笔账单，轻点两下 iPhone 背面，核对后入账。</p>
+<svg viewBox="0 0 118 132" fill="none" stroke="#1b3b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<g transform="rotate(12 67 76)"><rect x="34" y="15" width="66" height="119" rx="14" fill="#1b3b24"/><rect x="28" y="11" width="67" height="120" rx="14" fill="#f6faee"/><rect x="35" y="18" width="26" height="26" rx="8" fill="#d8ebff"/><path d="M43 26h.1M53 36h.1" stroke-width="9"/><circle cx="62" cy="76" r="21" fill="#c6ea9f"/><path d="m52 76 7 7 13-15" stroke-width="4"/></g>
+<path d="M12 40 3 35M17 31l-6-11M26 26l-1-14"/>
+</svg></div>
+<ol>
+<li><span class="num">1</span><div><h2>装好记账脚本</h2>
+<p>用 Safari 打开本页。先安装并打开一次 <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable ↗</a>，再下载下方文件。</p>
+<a class="btn" href="https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger.scriptable">下载 ReceiptLedger 脚本 ↓</a>
+<p>在「文件」的「下载项」打开文档，添加到 Scriptable。保留名称 <b>ReceiptLedger</b>，点卡片运行一次。</p></div></li>
+<li><span class="num">2</span><div><h2>添加快捷指令</h2>
+<p>打开 Apple 分享页，点「添加快捷指令」。</p>
+<a class="btn primary" href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">添加「敲两下记账」 ↗</a>
+</div></li>
+<li><span class="num">3</span><div><h2>绑定轻点背面</h2>
+<p>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下 → <b>敲两下记账</b>。现在可以打开一笔账单试试了。</p></div></li>
+</ol>
+<section aria-label="更多用法">
+<details><summary>从相册识别旧截图或小票</summary><p>另加一条 <a href="https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d">扫账单记账 ↗</a>。保留名称，在看板点「＋」→「扫当前账单」，选一张图即可。</p></details>
+<details><summary>添加桌面小组件</summary><p>长按主屏幕空白处，添加 Scriptable 小组件。长按小组件进入编辑，选择 ReceiptLedger，将点击动作交给脚本处理。桌面会显示最近的商户和金额。</p></details>
+<details><summary>下载或添加失败怎么办？</summary><p>在微信里请先从右上角菜单选择浏览器打开。也可以<a href="https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger-iPhone.zip">下载完整安装包</a>，在「文件」中解压，依次打开 .scriptable 和 .shortcut 文件。脚本也可<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">手动安装</a>。</p></details>
+<details><summary>账单存在哪里？</summary><p>快捷指令读取整张截图，在设备上取字，交给 Scriptable 核对。账本以明文保存在 Scriptable 目录，优先使用 iCloud 云盘，初始化不可用时使用本机。启用 iCloud 后，数据可随系统同步。</p></details>
+</section>
+<footer><span>MIT · aronhy</span><a href="https://github.com/aronhy/ReceiptLedger/blob/main/ReceiptLedger.js">查看脚本源码 ↗</a></footer>
+</main>
+</body>
+</html>

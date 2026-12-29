@@ -1,0 +1,53 @@
+# ReceiptLedger · 敲两下记账
+
+打开微信、支付宝或云闪付的**单笔账单详情**，轻点两下 iPhone 背面。快捷指令截屏取字，账本填好金额、商户和时间。核对分类，点「确认入账」才会保存。
+
+**[在 iPhone 上安装](https://aronhy.github.io/ReceiptLedger/)**　·　[已装脚本，直接添加「敲两下记账」](https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e)　·　[下载完整安装包](https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger-iPhone.zip)
+
+## 第一次使用
+
+请用 iPhone 的 Safari 打开链接。如果在微信里打不开，请从右上角菜单选择在浏览器中打开。
+
+1. 安装 [Scriptable](https://apps.apple.com/app/scriptable/id1405459188)，打开一次。确认手机上也有 [快捷指令](https://apps.apple.com/app/shortcuts/id915249334)。
+2. 下载 [ReceiptLedger.scriptable](https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger.scriptable)。在「文件」→「下载项」打开，按提示添加到 Scriptable。保持名称为 `ReceiptLedger`，点脚本卡片运行一次，看到看板后关闭。
+3. 打开 [敲两下记账](https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e)，核对四个操作，点「添加快捷指令」。
+4. 进入「设置」→「辅助功能」→「触控」→「轻点背面」→「轻点两下」，选「敲两下记账」。[Apple 设置说明](https://support.apple.com/zh-cn/guide/iphone/iphaa57e7885/ios)
+
+第一次触发时按系统提示允许打开 Scriptable。想试用又不想留下记录，在核对页点「取消」即可。系统需要你亲自确认添加和设置手势。
+
+## 还有两种用法
+
+- **旧截图或小票**　添加 [扫账单记账](https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d)。在看板点「＋」→「扫当前账单」，从相册选一张图片。保留指令名称，方便看板调用。也可直接运行这条指令。
+- **桌面小组件**　长按主屏幕空白处，添加 Scriptable 小组件，选择尺寸。长按小组件进入编辑，脚本选 `ReceiptLedger`，点击动作交给脚本处理。刷新时间由 iOS 决定。小组件上会显示最近的商户和金额。
+
+看板支持手动录入、修改、搜索和批量删除，也能查看月预算、分类和趋势。月费与分期只跟踪计划，不会重复生成交易。
+
+## 常见问题
+
+**下载后找不到脚本？** 在「文件」里长按文档，尝试共享给 Scriptable。也可以在 Scriptable 新建名为 `ReceiptLedger` 的脚本，粘贴 [完整源码](ReceiptLedger.js) 并运行。若启用了 iCloud 云盘，也可以把 [ReceiptLedger.js](https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger.js) 放入 iCloud 云盘的 Scriptable 文件夹。几种安装方法选一种即可。
+
+**iCloud 链接打不开？** 下载上方安装包，在「文件」中轻点解压，打开对应的 `.shortcut` 文件并确认添加。设备不支持轻点背面时，使用相册版。
+
+**为什么金额会识别错？** 每次只展示一笔交易，尽量保留实付金额、时间和交易单号。识别结果可以手动改。有相同交易单号会跳过，未读到单号时需自行检查是否重复。
+
+## 数据与隐私
+
+- 快捷指令使用系统的「从图像中提取文本」。它会读取整张截屏或所选照片，把文字经 URL 编码后传给本机 Scriptable。请避免把通知等无关信息截进来。脚本不调用第三方 OCR 服务，不接入支付账户，不在后台监听交易。
+- 账本只保存核对后的字段，包含商户、金额和交易单号等。优先使用 Scriptable 的 iCloud 目录，初始化不可用时回退本机。启用 iCloud 后，文件可能同步到同一 Apple 账户的其他设备。
+- `receipt_ledger_v1.json` 是明文账本，`receipt_ledger_settings_v1.json` 保存预算、分类和固定支出，`receipt_inbox.txt` 是可选的文本收件箱。备份请妥善保管。反馈问题时请用虚构数据，不要上传真实账单、截图或以上文件。
+
+## 开发
+
+运行时只需要 [ReceiptLedger.js](ReceiptLedger.js) 和对应快捷指令。两个签名文件位于 [shortcuts](shortcuts/)，可读的操作定义见 [构建脚本](tools/build_shortcuts.py)。两条指令的区别在于第一步是截屏还是单选照片，接着提取文本、URL 编码，最后打开 `scriptable:///run/ReceiptLedger?ocr=...`。
+
+```sh
+node --test tests/*.test.cjs
+python3 tools/build_shortcuts.py
+python3 tools/package.py
+```
+
+测试使用 Node.js 18 或更新版本和虚构账单。Python 3 工具只用标准库，默认在 `dist/unsigned/` 生成未签名的指令。打包工具使用仓库中已签名的两条指令，输出 `.scriptable` 和 ZIP 到 `dist/`。
+
+在 Mac 上运行 `python3 tools/build_shortcuts.py --sign` 会调用系统的 `shortcuts sign --mode anyone`，将指令副本交给 Apple 校验，并把签名结果保存到 `dist/`。请核对后再更新仓库中的文件和 iCloud 链接。[Apple 签名说明](https://support.apple.com/zh-cn/guide/shortcuts-mac/apd455c82f02/mac)
+
+[MIT 许可证](LICENSE) · aronhy
