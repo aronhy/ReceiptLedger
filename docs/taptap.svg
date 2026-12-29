@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="base" x1=".1" x2=".83" y2="1">
+      <stop stop-color="#799aff"/>
+      <stop offset=".52" stop-color="#554aff"/>
+      <stop offset="1" stop-color="#3722df"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".12" y2="1">
+      <stop offset=".5" stop-color="#fff"/>
+      <stop offset="1" stop-color="#d6efff"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".28" y2="1">
+      <stop stop-color="#fff" stop-opacity=".5"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".15"/>
+    </linearGradient>
+    <path id="tile" d="M40 0C58 0 67 0 73.5 6.5S80 22 80 40s0 27-6.5 33.5S58 80 40 80s-27 0-33.5-6.5S0 58 0 40 0 13 6.5 6.5 22 0 40 0Z"/>
+  </defs>
+  <use href="#tile" fill="url(#base)"/>
+  <use href="#tile" transform="translate(.5 .5) scale(.9875)" stroke="url(#edge)" fill="none"/>
+  <g fill="none" stroke-linecap="round">
+    <path transform="translate(4.6 2.5) skewX(-6)" stroke="url(#ink)" stroke-width="9"
+          d="M24 22v25q0 12 11 9M16 33h44M48 22v25q0 12 11 9"/>
+    <path stroke="#fff" stroke-width="4.1" d="m58 20 3-6m2 12 6-2"/>
+  </g>
+</svg>
