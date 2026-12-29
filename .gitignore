@@ -18,3 +18,5 @@ receipt_inbox*.txt*
 *.pdf
 !/docs/ReceiptLedger.scriptable
 !/docs/ReceiptLedger-iPhone.zip
+!/docs/taptap.scriptable
+!/docs/taptap-iPhone.zip

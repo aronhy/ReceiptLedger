@@ -3,19 +3,27 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 
-const source = readFileSync(join(__dirname, '..', 'ReceiptLedger.js'), 'utf8')
+const source = readFileSync(join(__dirname, '..', 'taptap.js'), 'utf8')
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
 // 保留脚本内的业务函数，跳过依赖 iOS 的启动段。
 const body = source.split(/\ntry\s*\{\s*await runLedger\(\)/)[0]
-const ledger = new Function('UUID', body + `
-  return { parseOCR, inputText, handleAction, DEFAULTS, makeLedgerWidget }
-`)({ string: () => 'demo-id' })
+const opened = []
+const ledger = new Function('UUID', 'Safari', body + `
+  return { parseOCR, inputText, handleAction, DEFAULTS, makeLedgerWidget, dashboardHTML }
+`)({ string: () => 'demo-id' }, { open: url => opened.push(url) })
 const { parseOCR } = ledger
 
-test('完整脚本可编译，小组件指向 ReceiptLedger', () => {
+test('完整脚本可编译，首页与小组件都使用 taptap', () => {
   assert.doesNotThrow(() => new AsyncFunction(source))
-  assert.match(ledger.makeLedgerWidget.toString(), /\.url\s*=\s*["']scriptable:\/\/\/run\/ReceiptLedger["']/)
+  assert.match(ledger.makeLedgerWidget.toString(), /\.url\s*=\s*["']scriptable:\/\/\/run\/taptap["']/)
+  assert.match(source, /w\.url\s*=\s*["']scriptable:\/\/\/run\/taptap["']/)
+  assert.match(ledger.dashboardHTML({}), /<title>taptap<\/title>/)
+})
+
+test('扫当前账单只打开「taptap 相册」', async () => {
+  await ledger.handleAction(null, null, { op: 'scan' })
+  assert.deepEqual(opened, ['shortcuts://run-shortcut?name=' + encodeURIComponent('taptap 相册')])
 })
 
 const wechat = '微信支付\n小月咖啡\n支付成功\n−16.50\n支付时间：2026年12月28日 09:38:12\n交易单号：WX123456789012'

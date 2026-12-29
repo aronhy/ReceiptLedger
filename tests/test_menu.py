@@ -11,6 +11,10 @@ class MenuTest(unittest.TestCase):
         self.kinds = [a["WFWorkflowActionIdentifier"].split(".")[-1] for a in actions]
         self.params = [a["WFWorkflowActionParameters"] for a in actions]
 
+    def test_taptap(self):
+        self.assertEqual(build_menu()["WFWorkflowName"], "taptap")
+        self.assertEqual(SCRIPT_URL, "scriptable:///run/taptap?ocr=")
+
     def test_menu(self):
         self.assertEqual(self.kinds, [
             "choosefrommenu", "choosefrommenu", "openapp", "choosefrommenu", "openurl",

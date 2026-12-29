@@ -3,18 +3,17 @@
 // icon-color: light-green; icon-glyph: wallet;
 
 /*
- * ReceiptLedger.js  ·  1.2  ·  iPhone / Scriptable
- * 1. 在 Scriptable 新建名为 ReceiptLedger 的脚本，粘贴本文件，运行一次。
- * 2. 打开「敲两下记账.shortcut」并添加，在设置中搜索「触控」，
- *    选「轻点背面」→「轻点两下」→「敲两下记账」。停在单笔账单页再敲。
- *    账本里的加号使用另一条指令「扫账单记账.shortcut」，用于选旧截图。
- *    也可手动新建快捷指令「扫账单记账」。
- *    选择照片（单张账单截图或小票）→ 从图像中提取文本 → Scriptable 运行脚本
- *    选择 ReceiptLedger，将提取的文本作为参数传入，开启「在 App 中运行」。
- *    从微信等页面用背面轻点触发时，可把选择照片换成截屏。
- *    也可将文本 URL 编码后传给 scriptable:///run/ReceiptLedger?ocr=...
- *    或覆盖写入 Scriptable/receipt_inbox.txt，再运行本脚本。
- * 3. 添加 Scriptable 桌面小组件，选择本脚本并允许脚本设置点击动作。
+ * taptap.js  ·  1.5  ·  iPhone / Scriptable
+ * 1. 在 Scriptable 新建名为 taptap 的脚本，粘贴本文件，运行一次。
+ * 2. 添加快捷指令「taptap」。打开「设置」→「辅助功能」→「触控」，
+ *    选「轻点背面」→「轻点两下」→「taptap」。
+ * 3. 打开单笔账单详情，轻点两下背面，选「记当前账单」，核对后点「确认入账」。
+ *    想跳过菜单，可改绑「taptap 直记」，轻点两下直接截屏，仍需确认入账。
+ * 4. 要记旧截图或小票，添加「taptap 相册」，在账本点「＋」→「扫当前账单」。
+ * 5. 添加 Scriptable 桌面小组件，选择 taptap 并允许脚本设置点击动作。
+ *
+ * 也可通过快捷指令直接传入识别文字，或将文字 URL 编码后传给
+ * scriptable:///run/taptap?ocr=...，或覆盖写入 Scriptable/receipt_inbox.txt 后运行。
  *
  * 金额以元存储、以分统计。固定支出仅跟踪计划，不自动生成交易。
  * OCR 原文仅用于核对，不写入账本。使用 iCloud 时文件可随系统同步。
@@ -25,7 +24,7 @@ const PREFS = 'receipt_ledger_settings_v1.json'
 const INBOX = 'receipt_inbox.txt'
 const CATEGORIES = ['餐饮','购物','交通','居家','娱乐','医疗','收入','其他']
 const DUPLICATE = '该账单已记过，自动跳过防重'
-const SCAN_URL = 'shortcuts://run-shortcut?name=%E6%89%AB%E8%B4%A6%E5%8D%95%E8%AE%B0%E8%B4%A6'
+const SCAN_URL = 'shortcuts://run-shortcut?name=' + encodeURIComponent('taptap 相册')
 const DEFAULTS = { monthlyBudget: 5000, categories: CATEGORIES, plans: [] }
 
 function check(ok, message) {
@@ -485,7 +484,7 @@ async function makeLedgerWidget(entries, settings) {
   const warning = new Color("#8D3021")
   const widget = new ListWidget()
   widget.backgroundColor = dynamic("#F6F7F4", "#0C110E")
-  widget.url = "scriptable:///run/ReceiptLedger"
+  widget.url = "scriptable:///run/taptap"
   widget.refreshAfterDate = new Date(now.getTime() + 15 * 60 * 1000)
   const pad = small ? 6 : medium ? 9 : 11
   widget.setPadding(pad, pad, pad, pad)
@@ -605,7 +604,7 @@ function dashboardHTML(initial) {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>ReceiptLedger</title>
+<title>taptap</title>
 <style>
 :root{color-scheme:light dark;--paper:#F6F7F4;--surface:#fff;--ink:#17281D;--muted:#69736B;--line:#17281D15;--green:#1B3B24;--mint:#C6EA9F;--sky:#D8EBFF;--blue:#1F405D;--peach:#FAD6BB;--rust:#5C341E;--red:#B83332;--pos:#16704D;--nav:#ffffffef;--pad:17px}
 @media(prefers-color-scheme:dark){
@@ -805,7 +804,7 @@ function ledgerApp(initial) {
   const glyphs = ['food','bag','car','home','play','health','down','other']
   const tones = ['#FAD6BB','#E6DEFF','#D8EBFF','#F3E3B2','#F8D4E2','#BEE8DA','#C6EA9F','#E0E9E1']
   const chartColors = ['#3375B9','#6B9BD4','#297960','#C37E41','#996BB7','#B45065','#488F9E','#7B858D']
-  const titles = {home:'我的账本',list:'账单明细',trend:'收支趋势',fixed:'固定支出'}
+  const titles = {home:'taptap',list:'账单明细',trend:'收支趋势',fixed:'固定支出'}
   let data = initial.data, page = 'home', range = 'day', focus = '', metric = 'expense'
   let search = '', filter = 'all', batch = false, sheetMode = '', toastTimer
   const selected = new Set(), folds = new Map()
@@ -1288,14 +1287,14 @@ try {
   if (config.runsInWidget) {
     const w = new ListWidget()
     w.backgroundColor = Color.dynamic(new Color('#F6F7F4'),new Color('#0C110E'))
-    w.url = 'scriptable:///run/ReceiptLedger'
+    w.url = 'scriptable:///run/taptap'
     w.addText('暂时无法读取账本').font = Font.boldSystemFont(14)
     w.addSpacer(6)
     w.addText('轻点查看详情').font = Font.systemFont(12)
     Script.setWidget(w)
   } else {
     const alert = new Alert()
-    alert.title = 'ReceiptLedger'
+    alert.title = 'taptap'
     alert.message = String(error.message || error)
     alert.addAction('知道了')
     await alert.presentAlert()

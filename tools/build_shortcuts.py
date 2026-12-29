@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 ReceiptLedger 快捷指令。默认只在本地生成未签名文件。"""
+"""生成 taptap 快捷指令。默认只在本地生成未签名文件。"""
 
 import argparse
 import plistlib
@@ -8,9 +8,11 @@ import subprocess
 import uuid
 from pathlib import Path
 
-SCRIPT_URL = "scriptable:///run/ReceiptLedger?ocr="
+SCRIPT_URL = "scriptable:///run/taptap?ocr="
 ALIPAY_BILLS = "alipays://platformapi/startapp?appId=20000003"
-MENU_NAME = "敲两下记账 1.4"
+MENU_NAME = "taptap"
+PHOTO_NAME = "taptap 相册"
+DIRECT_NAME = "taptap 直记"
 # 沿用原菜单的动作 ID，版本号仅用于区分安装名称。
 MENU_ID_SEED = "敲两下记账（菜单版）"
 
@@ -112,8 +114,8 @@ def main():
     unsigned = args.out_dir / "unsigned"
     unsigned.mkdir(parents=True, exist_ok=True)
     workflows = [
-        build("扫账单记账", 431817727, "selectphoto", "Photos", WFSelectMultiplePhotos=False),
-        build("敲两下记账", 463141887, "takescreenshot", "Screenshot"),
+        build(PHOTO_NAME, 431817727, "selectphoto", "Photos", WFSelectMultiplePhotos=False),
+        build(DIRECT_NAME, 463141887, "takescreenshot", "Screenshot"),
     ]
     if args.menu_only:
         workflows.clear()

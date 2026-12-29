@@ -3,9 +3,16 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 
-const source = readFileSync(join(__dirname, '..', 'ReceiptLedger.js'), 'utf8')
+const source = readFileSync(join(__dirname, '..', 'taptap.js'), 'utf8')
 const body = source.split(/\ntry\s*\{\s*await runLedger\(\)/)[0]
-const load = new Function('UUID', 'FileManager', body + '\nreturn { openStorage, handleAction, BOOK }')
+const load = new Function('UUID', 'FileManager', body + '\nreturn { openStorage, handleAction, BOOK, PREFS, INBOX }')
+
+test('更名后沿用原账本、配置和收件箱', () => {
+  const { BOOK, PREFS, INBOX } = load()
+  assert.deepEqual([BOOK, PREFS, INBOX], [
+    'receipt_ledger_v1.json', 'receipt_ledger_settings_v1.json', 'receipt_inbox.txt'
+  ])
+})
 
 // 只截断账本的前几次写入，备份和配置照常保存。
 async function simulate(truncations) {
