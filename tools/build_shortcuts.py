@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 SCRIPT_URL = "scriptable:///run/ReceiptLedger?ocr="
+MENU_NAME = "敲两下记账（菜单版）"
 
 
 def text_token(output, prefix=""):
@@ -60,10 +61,46 @@ def build(name, color, source, output_name, **options):
     }
 
 
+def build_menu():
+    """三个分支互斥，只有选择记账后才截屏。"""
+    workflow = build(MENU_NAME, 2071128575, "takescreenshot", "Screenshot")
+    scan = workflow["WFWorkflowActions"]
+    actions = []
+    titles = ["打开微信", "打开支付宝", "记当前账单"]
+    group = str(uuid.uuid5(uuid.NAMESPACE_URL, MENU_NAME + "/menu")).upper()
+
+    def add(action, **params):
+        uid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{group}/{len(actions)}")).upper()
+        actions.append({
+            "WFWorkflowActionIdentifier": "is.workflow.actions." + action,
+            "WFWorkflowActionParameters": dict(params, UUID=uid),
+        })
+
+    def menu(mode, **options):
+        add("choosefrommenu", GroupingIdentifier=group, WFControlFlowMode=mode, **options)
+
+    menu(0, WFMenuPrompt="要做什么？", WFMenuItems=titles)
+    for title, name, bundle in [
+        (titles[0], "微信", "com.tencent.xin"),
+        (titles[1], "支付宝", "com.alipay.iphoneclient"),
+    ]:
+        menu(1, WFMenuItemTitle=title)
+        add("openapp", WFAppIdentifier=bundle,
+            WFSelectedApp={"Name": name, "BundleIdentifier": bundle})
+    menu(1, WFMenuItemTitle=titles[2])
+    # 留时间让菜单收起，避免截到菜单本身。
+    add("delay", WFDelayTime=1)
+    actions.extend(scan)
+    menu(2)
+    workflow["WFWorkflowActions"] = actions
+    return workflow
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=Path("dist"), help="输出目录，默认为 dist")
     parser.add_argument("--sign", action="store_true", help="在 macOS 上将指令提交给 Apple 校验并公开签名")
+    parser.add_argument("--menu-only", action="store_true", help="只构建菜单版")
     args = parser.parse_args()
     if args.sign and not shutil.which("shortcuts"):
         parser.error("--sign 需要 macOS 自带的 shortcuts 命令")
@@ -74,6 +111,9 @@ def main():
         build("扫账单记账", 431817727, "selectphoto", "Photos", WFSelectMultiplePhotos=False),
         build("敲两下记账", 463141887, "takescreenshot", "Screenshot"),
     ]
+    if args.menu_only:
+        workflows.clear()
+    workflows.append(build_menu())
     for workflow in workflows:
         path = unsigned / (workflow["WFWorkflowName"] + ".shortcut")
         path.write_bytes(plistlib.dumps(workflow, fmt=plistlib.FMT_BINARY, sort_keys=False))

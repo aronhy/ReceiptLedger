@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""仅打包源码、两条签名指令与说明，不扫描用户目录。"""
+"""仅打包源码、三条签名指令与说明，不扫描用户目录。"""
 
 import argparse
 import json
@@ -31,7 +31,8 @@ script.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding
 print(script.name)
 archive = OUT / "ReceiptLedger-iPhone.zip"
 with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
-    for file in [script, ROOT / "shortcuts/敲两下记账.shortcut",
+    for file in [script, ROOT / "shortcuts/敲两下记账（菜单版）.shortcut",
+                 ROOT / "shortcuts/敲两下记账.shortcut",
                  ROOT / "shortcuts/扫账单记账.shortcut", ROOT / "README.md", ROOT / "LICENSE"]:
         bundle.write(file, file.name)
 print(archive.name)
