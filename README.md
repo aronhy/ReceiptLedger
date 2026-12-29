@@ -2,14 +2,14 @@
 
 打开微信、支付宝或云闪付的**单笔账单详情**，轻点两下 iPhone 背面。快捷指令截屏取字，账本填好金额、商户和时间。核对分类，点「确认入账」才会保存。
 
-**[在 iPhone 上安装](https://aronhy.github.io/ReceiptLedger/)**　·　[已装脚本，直接添加「敲两下记账」](https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e)　·　[下载完整安装包](https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger-iPhone.zip)
+**[在 iPhone 上安装](https://aronhy.github.io/ReceiptLedger/)**　·　[已装脚本，直接添加「敲两下记账」](https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e)　·　[下载完整安装包](https://aronhy.github.io/ReceiptLedger/ReceiptLedger-iPhone.zip)
 
 ## 第一次使用
 
 请用 iPhone 的 Safari 打开链接。如果在微信里打不开，请从右上角菜单选择在浏览器中打开。
 
 1. 安装 [Scriptable](https://apps.apple.com/app/scriptable/id1405459188)，打开一次。确认手机上也有 [快捷指令](https://apps.apple.com/app/shortcuts/id915249334)。
-2. 下载 [ReceiptLedger.scriptable](https://github.com/aronhy/ReceiptLedger/releases/latest/download/ReceiptLedger.scriptable)。在「文件」→「下载项」打开，按提示添加到 Scriptable。保持名称为 `ReceiptLedger`，点脚本卡片运行一次，看到看板后关闭。
+2. 下载 [ReceiptLedger.scriptable](https://aronhy.github.io/ReceiptLedger/ReceiptLedger.scriptable)。在「文件」→「下载项」打开，按提示添加到 Scriptable。保持名称为 `ReceiptLedger`，点脚本卡片运行一次，看到看板后关闭。
 3. 打开 [敲两下记账](https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e)，核对四个操作，点「添加快捷指令」。
 4. 进入「设置」→「辅助功能」→「触控」→「轻点背面」→「轻点两下」，选「敲两下记账」。[Apple 设置说明](https://support.apple.com/zh-cn/guide/iphone/iphaa57e7885/ios)
 
@@ -46,7 +46,7 @@ python3 tools/build_shortcuts.py
 python3 tools/package.py
 ```
 
-测试使用 Node.js 18 或更新版本和虚构账单。Python 3 工具只用标准库，默认在 `dist/unsigned/` 生成未签名的指令。打包工具使用仓库中已签名的两条指令，输出 `.scriptable` 和 ZIP 到 `dist/`。
+测试使用 Node.js 18 或更新版本和虚构账单。Python 3 工具只用标准库，默认在 `dist/unsigned/` 生成未签名的指令。打包工具使用仓库中已签名的两条指令，输出 `.scriptable` 和 ZIP 到 `dist/`。发布新版本时运行 `python3 tools/package.py --site`，同步更新安装页的同域下载文件，避免链接被 GitHub App 接管。
 
 在 Mac 上运行 `python3 tools/build_shortcuts.py --sign` 会调用系统的 `shortcuts sign --mode anyone`，将指令副本交给 Apple 校验，并把签名结果保存到 `dist/`。请核对后再更新仓库中的文件和 iCloud 链接。[Apple 签名说明](https://support.apple.com/zh-cn/guide/shortcuts-mac/apd455c82f02/mac)
 

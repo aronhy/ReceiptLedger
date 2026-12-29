@@ -16,3 +16,5 @@ receipt_inbox*.txt*
 *.jpeg
 *.heic
 *.pdf
+!/docs/ReceiptLedger.scriptable
+!/docs/ReceiptLedger-iPhone.zip

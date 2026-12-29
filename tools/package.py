@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """仅打包源码、两条签名指令与说明，不扫描用户目录。"""
 
+import argparse
 import json
+import shutil
 import zipfile
 from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--site", action="store_true", help="同时更新 GitHub Pages 的同域下载文件")
+args = parser.parse_args()
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist"
@@ -29,3 +35,7 @@ with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
                  ROOT / "shortcuts/扫账单记账.shortcut", ROOT / "README.md", ROOT / "LICENSE"]:
         bundle.write(file, file.name)
 print(archive.name)
+
+if args.site:
+    for path in [script, archive]:
+        shutil.copyfile(path, ROOT / "docs" / path.name)
