@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <title>敲两下记账 · 在 iPhone 上安装 ReceiptLedger</title>
-  <meta name="description" content="敲两下 iPhone 背面，直接打开支付宝账单。也能在微信或支付宝的单笔详情页敲两下，识别金额和商户，核对后记账。">
+  <title>敲两下记账 · 微信、支付宝都能用</title>
+  <meta name="description" content="在微信或支付宝里点开一笔账单，敲两下 iPhone 背面。手机帮你填好店名和金额，你看一眼，没错就能存。">
   <style>
     :root {
       --page: #f2f2f7;
@@ -65,6 +65,8 @@
       margin-left: auto; display: grid; place-items: center; box-shadow: 0 1px 4px #00000009; flex: none;
     }
     .lead { font-size: 17px; line-height: 1.55; margin: 18px 2px 0; text-wrap: pretty }
+    .lead span { display: inline-block; max-width: 100% }
+    .lead p + p { margin-top: 6px }
     h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.35px; font-weight: 650 }
     .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap }
     .heading p, .note { font-size: 14px; color: var(--secondary) }
@@ -87,9 +89,10 @@
     }
     .action::after { content: ""; position: absolute; inset: -7px -4px }
     li p {
-      margin: 0 0 0 calc(var(--icon) + var(--gap)); font-size: 15px; line-height: 1.55;
+      margin: 3px 0 0 calc(var(--icon) + var(--gap)); font-size: 15px; line-height: 1.55;
       color: var(--secondary); text-wrap: pretty; overflow-wrap: anywhere;
     }
+    li p + p { margin-top: 7px }
     .label { font-weight: 500; color: var(--text) }
     .label[lang], details a, .control { white-space: nowrap }
     .gesture {
@@ -172,16 +175,19 @@
       <circle cx="54" cy="53" r="14.5" fill="#1453ce" stroke="white" stroke-width="2.8"/>
       <path d="m48 47 6 7 6-7m-12 7h12m-12 4h12m-6-4v8" fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
     </svg>
-    <div><h1>敲两下记账</h1><p class="name" lang="en">ReceiptLedger</p></div>
+    <div><h1>敲两下记账</h1><p class="name">微信、支付宝都能用</p></div>
     <button id="share" type="button" aria-label="分享安装页" title="分享安装页" hidden>
       <svg width="24" height="25" viewBox="0 0 24 25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8 9H5.7a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h12.6a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2H16M12 15V2m-4.3 4.4L12 2l4.3 4.4"/>
       </svg>
     </button>
   </header>
-  <p class="lead">敲两下 iPhone 背面，选<span class="control">「打开支付宝账单」</span>就能看到交易列表。点开一笔，再敲两下选<span class="control">「记当前账单」</span>。微信的账单详情页也能这样记。</p>
+  <div class="lead">
+    <p><span>付完钱，点开刚才那笔账单。</span><span>敲两下手机背面，选「记当前账单」。</span></p>
+    <p><span>手机会帮你填好店名和金额。</span><span>看一眼，没错就点「确认入账」。</span></p>
+  </div>
   <section aria-labelledby="install">
-    <div class="heading"><h2 id="install">安装到 iPhone</h2><p>请用 Safari 打开本页</p></div>
+    <div class="heading"><h2 id="install">第一次用</h2><p>用 iPhone 的 Safari 打开这页</p></div>
     <ol role="list" class="group">
       <li>
         <div class="row">
@@ -190,10 +196,10 @@
             <rect width="44" height="44" rx="11" fill="url(#code)"/>
             <path d="M16.8 10q-5 0-5 4.2V18q0 4-4.3 4 4.3 0 4.3 4v3.8q0 4.2 5 4.2M27.2 10q5 0 5 4.2V18q0 4 4.3 4-4.3 0-4.3 4v3.8q0 4.2-5 4.2" fill="none" stroke="#e7edff" stroke-width="2.1" stroke-linecap="round"/>
           </svg>
-          <h3>安装 Scriptable</h3>
+          <h3>先装 Scriptable</h3>
           <a class="action" aria-label="在 App Store 获取 Scriptable" href="https://apps.apple.com/app/scriptable/id1405459188">获取</a>
         </div>
-        <p>装好后打开一次，再回到这里。</p>
+        <p>以后查账就用它。装好后先打开一次，再回到这页。</p>
       </li>
       <li>
         <div class="row">
@@ -204,10 +210,11 @@
             <path d="M24 7v6a3 3 0 0 0 3 3h6Z" fill="#aadfff"/>
             <path d="M22 19v11m-5-5 5 5 5-5" fill="none" stroke="#087ff9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <h3>导入账本</h3>
+          <h3>再下载账本</h3>
           <a class="action" aria-label="下载 ReceiptLedger 记账脚本" href="./ReceiptLedger.scriptable" download="ReceiptLedger.scriptable">下载</a>
         </div>
-        <p>打开文件，点 <span class="label" lang="en">Add to My Scripts</span>。名字不用改。再点 <span class="label">ReceiptLedger</span>，就能看到<span class="control">「我的账本」</span>。</p>
+        <p>打开 iPhone 上的<span class="control">「文件」</span>，在<span class="control">「下载项」</span>里点 <span class="label">ReceiptLedger</span>。</p>
+        <p>点 <span class="label" lang="en">Add to My Scripts</span>，再点 <span class="label">ReceiptLedger</span>，就能看到<span class="control">「我的账本」</span>。</p>
       </li>
       <li>
         <div class="row">
@@ -220,19 +227,19 @@
             <path d="M18.8 17.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 29.6q-4-2.6 0-5.2Z" fill="url(#lower)"/>
             <path d="M18.8 7.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 19.6q-4-2.6 0-5.2Z" fill="url(#upper)"/>
           </svg>
-          <h3>添加记账菜单</h3>
+          <h3>加个快捷指令</h3>
           <a class="action" aria-label="添加快捷指令「敲两下记账 1.4」" href="https://www.icloud.com/shortcuts/f600fe571f224c299c3a533834c7548f">添加</a>
         </div>
-        <p>点<span class="control">「添加快捷指令」</span>。已装过账本？从这步开始，记得重新设置「轻点背面」。</p>
+        <p>点「添加」，再点屏幕下方的<span class="control">「添加快捷指令」</span>。如果已经有账本，就从这一步开始。</p>
       </li>
     </ol>
   </section>
   <section aria-labelledby="setup">
-    <h2 id="setup">设置「轻点背面」</h2>
+    <h2 id="setup">最后，设好「轻点背面」</h2>
     <div class="group gesture">
-      <p>打开「设置」→「辅助功能」→<span class="control">「触控」</span>，滑到底部，点<span class="control">「轻点背面」</span>。</p>
-      <p>点「轻点两下」，往下滑，选<b>敲两下记账 1.4</b>。</p>
-      <a class="try" href="./try.html">拿示例账单试试</a>
+      <p>打开「设置」→「辅助功能」→<span class="control">「触控」</span>。滑到底，点<span class="control">「轻点背面」</span>。</p>
+      <p>点<span class="control">「轻点两下」</span>，往下找，选<b>敲两下记账 1.4</b>。</p>
+      <a class="try" href="./try.html">用这张咖啡小票试试</a>
       <svg class="iphone" viewBox="0 0 150 163" aria-hidden="true">
         <defs>
           <linearGradient id="rim" x2="1" y2=".5"><stop stop-color="#8797ad"/><stop offset=".22" stop-color="#e7f1ff"/><stop offset=".65" stop-color="#abbad0"/><stop offset="1" stop-color="#61718c"/></linearGradient>
@@ -261,51 +268,49 @@
         </g>
       </svg>
     </div>
-    <p class="note">用食指在背面苹果标志附近快速敲两下。记账时如果手机问能不能发给 Scriptable，点「允许一次」。</p>
+    <p class="note">在手机背面的苹果标志附近，像敲门那样连敲两下。</p>
   </section>
   <section aria-labelledby="help">
     <h2 id="help">常见问题</h2>
     <div class="group">
       <details>
-        <summary>敲了两下没反应，怎么办？</summary>
-        <p>先解锁 iPhone。在主屏幕上试就行，拿稳手机，在背面中间快速敲两下，像敲门一样。</p>
-        <p>如果「轻点背面」里有「显示横幅」，把它打开再试。顶部出现「轻点两下」，说明手机认出了手势。看看选的是不是「敲两下记账 1.4」。</p>
-        <p>也可以打开「快捷指令」，点一下紫色的「敲两下记账 1.4」，看看能不能弹出三个选项。</p>
+        <summary>敲了两下，怎么没反应？</summary>
+        <p>先解锁手机，打开「快捷指令」，点紫色的「敲两下记账 1.4」。能看到三个选项，就说明装好了。</p>
+        <p>再去「设置」里看看，「轻点两下」右边要写着「敲两下记账 1.4」。打开「显示横幅」再试一次。敲对了，屏幕上方会弹出提示。</p>
       </details>
       <details>
-        <summary>微信和支付宝怎么找账单？</summary>
-        <p>支付宝可以直达。解锁后敲两下，选「打开支付宝账单」。如果只到了首页，点「我的 → 账单」。</p>
-        <p>微信暂时只能打开 App。刚付完款，点「微信支付」通知里的「查看账单详情」最快。要找以前的交易，选「打开微信」，再点「我 → 服务 → 钱包 → 账单」。</p>
-        <p>点开要记的那一笔，敲两下选「记当前账单」。核对金额和商户，点「确认入账」才会保存。云闪付的单笔详情也能这样记。</p>
+        <summary>每次都得自己找账单吗？</summary>
+        <p>用<b>支付宝</b>，解锁后敲两下，选「打开支付宝账单」就能看到最近的交易。如果只到了首页，点「我的 → 账单」。</p>
+        <p>刚用<b>微信</b>付完钱，点「微信支付」消息里的「查看账单详情」最快。想翻以前的账，选「打开微信」，再点「我 → 服务 → 钱包 → 账单」。</p>
+        <p>已经在看那笔账单了？直接敲两下，选「记当前账单」。云闪付也可以这样记。</p>
       </details>
       <details>
-        <summary>能跳过菜单，直接记账吗？</summary>
-        <p>可以。添加<a href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">直达版</a>，把「轻点两下」改成蓝色的「敲两下记账」。以后每次敲两下都会截屏。</p>
+        <summary>能不能敲两下就记，少点一次？</summary>
+        <p>可以。先<a href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">添加这条快捷指令</a>，再把「轻点两下」改成蓝色的「敲两下记账」。以后每次敲两下，手机都会直接截屏。你点「确认入账」才会保存。</p>
       </details>
       <details>
-        <summary>下载的文件在哪儿？</summary>
-        <p>打开「文件」，在「下载项」里找 ReceiptLedger。如果点开后没有跳到 Scriptable，就长按文件，点「共享」，再选 Scriptable。</p>
-        <p>如果在微信里点「下载」没反应，点右上角的「…」，用 Safari 打开本页。</p>
+        <summary>点了下载，账本去哪儿了？</summary>
+        <p>打开「文件」（蓝色文件夹图标），搜 ReceiptLedger。点开没反应的话，长按它，点「共享」，选 Scriptable。</p>
+        <p>在微信里下载不了？点右上角的「…」，用 Safari 打开这页再试。也可以<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">复制代码自己装</a>。</p>
       </details>
       <details>
-        <summary>快捷指令加不上，怎么办？</summary>
-        <p>先看看手机里有没有 <a href="https://apps.apple.com/app/shortcuts/id915249334">快捷指令</a> 这个 App。装好了还是打不开链接，就<a href="./ReceiptLedger-iPhone.zip" download="ReceiptLedger-iPhone.zip">下载完整安装包</a>。</p>
-        <p>在「文件」里点一下压缩包。打开解压后的文件夹，点「敲两下记账 1.4.shortcut」，按提示添加就行。</p>
-        <p>如果想自己粘贴代码，可以看<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">手动安装说明</a>。</p>
+        <summary>点了「添加」，怎么没跳过去？</summary>
+        <p>看看手机里还有没有 <a href="https://apps.apple.com/app/shortcuts/id915249334">快捷指令</a>。以前删过的话，先装回来。</p>
+        <p>还是打不开？<a href="./ReceiptLedger-iPhone.zip" download="ReceiptLedger-iPhone.zip">下载压缩包</a>，在「文件」里点它一下。打开旁边多出来的文件夹，点「敲两下记账 1.4.shortcut」，再点「添加快捷指令」。</p>
       </details>
       <details>
-        <summary>截图和小票也能记吗？</summary>
-        <p>可以。先添加<a href="https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d">「扫账单记账」</a>，不用改名。打开账本，点「＋」→「扫当前账单」，从相册选一张截图或小票照片。</p>
+        <summary>以前的截图和小票也能记吗？</summary>
+        <p>能。先加一个<a href="https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d">「扫账单记账」</a>。打开账本，点「＋」→「扫当前账单」，从相册里选一张就行。</p>
       </details>
       <details>
-        <summary>怎么把账本放到主屏幕上？</summary>
-        <p>长按主屏幕空白处，点「编辑」→「添加小组件」。搜 Scriptable，选个喜欢的尺寸，点「添加小组件」。</p>
-        <p>长按刚加的小组件，点「编辑小组件」，在 Script 里选 ReceiptLedger。这样就能在主屏幕上看到本月支出和最近两笔消费。</p>
+        <summary>怎么把账本放到手机桌面？</summary>
+        <p>长按桌面空白处，点「编辑」→「添加小组件」。搜 Scriptable，选个大小，点「添加小组件」。</p>
+        <p>长按刚加的小组件，点「编辑小组件」，在 Script 那一栏选 ReceiptLedger。桌面上就能看到这个月的总支出，还有最近两笔的店名和金额。</p>
       </details>
       <details>
-        <summary>账单会传到哪里？</summary>
-        <p>选「打开微信」或「打开支付宝账单」时，快捷指令不会截屏。选「记当前账单」时，手机才会截下整个屏幕，在本机识别文字。这个网站收不到你的截图和账单。</p>
-        <p>开了 iCloud 云盘，账本会存进 Scriptable 文件夹，可能同步到你的其他设备。没开的话，就存在这台 iPhone 上。打开账本文件能直接看到明细，分享时只发安装链接就好。</p>
+        <summary>我的账单，别人能看到吗？</summary>
+        <p>这个网站收不到你的账单。菜单里只有「记当前账单」会截屏。手机会读整张图上的字，所以记账前最好先把通知划走。</p>
+        <p>开了 iCloud 云盘，账本可能同步到你用同一账号登录的其他设备。没开就存在手机上。能打开账本文件的人也能看到明细，推荐给朋友时，发这个网页就够了。</p>
       </details>
     </div>
   </section>
