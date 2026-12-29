@@ -1,79 +1,326 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="description" content="用 iPhone 轻点背面识别微信、支付宝、云闪付账单。下载 ReceiptLedger，核对后记一笔，桌面小组件看预算。">
-<title>敲两下，记一笔 · ReceiptLedger 安装</title>
-<style>
-:root{--bg:#f6f7f4;--card:#fff;--ink:#172c21;--muted:#536159;--line:#e3e9e3;--link:#236340;--wash:#eaf2e7;--mint:#c6ea9f;--deep:#1b3b24}
-@media(prefers-color-scheme:dark){:root{--bg:#0c110e;--card:#18211b;--ink:#f1f7ef;--muted:#b1c0b7;--line:#2b3a31;--link:#b9e49d;--wash:#263e2d}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:580px;margin:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
-header,footer,.brand,.btn{display:flex;align-items:center}
-header,footer{justify-content:space-between;gap:12px}
-header{padding:21px 3px 17px}
-.brand{font-size:17px;font-weight:700;gap:9px;letter-spacing:-.4px}
-.mark{background:var(--deep);color:var(--mint);border-radius:10px;padding:6px;width:32px;height:32px}
-a{color:var(--link);font-weight:600;text-underline-offset:3px}
-header a, footer a{font-size:14px;text-decoration:none}
-.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);color:var(--deep);padding:22px 21px 23px;border-radius:26px}
-.hero svg{position:absolute;right:-9px;bottom:-9px;width:111px;z-index:-1}
-h1,h2,p,ol{margin:0}
-h1{font-size:clamp(26px,7.7vw,36px);line-height:1.35;letter-spacing:-.8px}
-.hero p{font-size:15px;line-height:1.55;margin-top:9px;max-width:calc(100% - 92px);text-wrap:pretty}
-ol{list-style:none;padding:0 19px;margin:14px 0 16px;background:var(--card);border-radius:24px}
-li{display:grid;grid-template-columns:28px 1fr;column-gap:11px;padding:20px 0;align-items:start}
-li+li,details+details{border-top:1px solid var(--line)}
-.num{display:grid;place-items:center;background:var(--wash);color:var(--link);width:28px;height:28px;border-radius:50%;font-size:15px;font-weight:700}
-h2{font-size:18px;line-height:28px}
-li p,details p{color:var(--muted);font-size:15px;margin-top:6px;overflow-wrap:anywhere}
-.btn{justify-content:center;text-decoration:none;color:var(--deep);background:var(--mint);gap:7px;margin-top:13px;border-radius:14px;min-height:48px;line-height:1.35;padding:10px;text-align:center}
-.btn.primary{color:#fff;background:var(--deep)}
-@media(prefers-color-scheme:dark){.btn.primary{background:#87c489;color:#102016}}
-.btn:active{opacity:.8}
-a:focus-visible,summary:focus-visible{outline:3px solid var(--link);outline-offset:3px}
-section{background:var(--card);border-radius:20px;padding:0 19px}
-summary{cursor:pointer;font-weight:600;list-style:none;padding:15px 0;position:relative;padding-right:22px}
-summary::-webkit-details-marker{display:none}
-summary:after{content:'+';position:absolute;right:1px;top:10px;color:var(--link);font-size:22px;font-weight:400}
-details[open] summary:after{content:'−'}
-details p{padding:0 0 17px;margin:0}
-footer{font-size:13px;color:var(--muted);padding:18px 4px}
-@media(max-width:355px){main{padding-inline:10px}ol{padding-inline:13px}li{column-gap:8px}.hero{padding:17px}.hero svg{width:92px}.hero p{max-width:calc(100% - 74px)}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>敲两下记账 · 在 iPhone 上安装 ReceiptLedger</title>
+  <meta name="description" content="在微信、支付宝或云闪付里点开一笔账单，轻敲两下 iPhone 背面，金额和商户就填好了。核对后，点「确认入账」。">
+  <style>
+    :root {
+      --page: #f2f2f7;
+      --surface: #fff;
+      --text: #131316;
+      --secondary: #606067;
+      --line: rgba(60,60,67,.19);
+      --blue: #0064d8;
+      --tint: #edf4ff;
+      --chevron: #a7a7af;
+      --inset: 18px;
+      --icon: 40px;
+      --gap: 13px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #000;
+        --surface: #1c1c1e;
+        --text: #f8f8fa;
+        --secondary: #b0b0b8;
+        --line: rgba(170,170,182,.25);
+        --blue: #6cb1ff;
+        --tint: #18304e;
+        --chevron: #8e8e96;
+      }
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font: 16px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1,h2,h3,p,ol { margin: 0; padding: 0 }
+    svg { display: block }
+    a, button { color: var(--blue); font: inherit }
+    a { text-underline-offset: 3px }
+    button, summary { cursor: pointer }
+    a, button, summary { touch-action: manipulation }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
+    a:active, button:active, summary:active { opacity: .6 }
+    [hidden] { display: none !important }
+    main {
+      width: min(100%, 650px);
+      margin: auto;
+      padding: calc(30px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+               calc(22px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    }
+    header { display: flex; align-items: center; gap: 15px }
+    .app { width: 70px; flex: none; filter: drop-shadow(0 3px 5px #004aab1f) }
+    h1 { font-size: clamp(26px,7.2vw,32px); line-height: 1.22; letter-spacing: -.7px; font-weight: 700 }
+    .name { font-size: 15px; letter-spacing: -.2px; color: var(--secondary); margin-top: 2px }
+    #share {
+      padding: 0; border: 0; background: var(--surface); border-radius: 50%; width: 44px; height: 44px;
+      margin-left: auto; display: grid; place-items: center; box-shadow: 0 1px 4px #00000009; flex: none;
+    }
+    .lead { font-size: 17px; line-height: 1.55; margin: 18px 2px 0; text-wrap: pretty }
+    h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.35px; font-weight: 650 }
+    .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+    .heading p, .note { font-size: 14px; color: var(--secondary) }
+    .heading, section > h2 { margin: 26px 2px 11px }
+    .group { background: var(--surface); border-radius: 21px }
+    ol { list-style: none }
+    li { position: relative; padding: 16px var(--inset) }
+    li + li::before, details + details::before {
+      content: ""; position: absolute; left: var(--inset); right: 0; top: 0;
+      height: 1px; background: var(--line); transform: scaleY(.5);
+    }
+    li + li::before { left: calc(var(--inset) + var(--icon) + var(--gap)) }
+    .row { display: flex; gap: var(--gap); align-items: center }
+    .icon { width: var(--icon); height: var(--icon); flex: none }
+    h3 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -.2px }
+    .action {
+      position: relative; margin-left: auto; flex: none; padding: 0 18px; min-height: 32px;
+      display: grid; place-items: center; border-radius: 100px; background: var(--tint);
+      font-weight: 600; font-size: 15px; line-height: 1.3; text-decoration: none;
+    }
+    .action::after { content: ""; position: absolute; inset: -7px -4px }
+    li p {
+      margin: 0 0 0 calc(var(--icon) + var(--gap)); font-size: 15px; line-height: 1.55;
+      color: var(--secondary); text-wrap: pretty; overflow-wrap: anywhere;
+    }
+    .label { font-weight: 500; color: var(--text) }
+    .label[lang], details a, .control { white-space: nowrap }
+    .gesture {
+      position: relative; overflow: hidden; isolation: isolate;
+      padding: 18px clamp(109px, 29vw, 153px) 18px var(--inset); text-wrap: pretty;
+    }
+    .gesture p + p { margin-top: 10px }
+    .gesture b { font-weight: 600; white-space: nowrap }
+    .iphone { position: absolute; z-index: -1; bottom: -2px; right: -1px; width: clamp(106px,28vw,126px) }
+    .note { margin: 9px 10px 0 }
+    details { position: relative; padding: 0 var(--inset) }
+    summary {
+      list-style: none; display: flex; align-items: center; justify-content: space-between;
+      gap: 13px; padding: 14px 1px 14px 0; min-height: 52px;
+    }
+    summary::-webkit-details-marker { display: none }
+    summary::after {
+      content: ""; width: 7px; height: 7px; border-right: 2px solid var(--chevron); border-top: 2px solid var(--chevron);
+      transform: rotate(45deg); flex: none; border-radius: 1px;
+    }
+    details[open] summary::after { transform: rotate(135deg) }
+    details[open] summary { padding-bottom: 7px; font-weight: 600 }
+    details p { color: var(--secondary); font-size: 15px; padding-bottom: 15px; overflow-wrap: anywhere }
+    details p + p { margin-top: -6px }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; margin: 12px 5px 0 }
+    footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none }
+    footer span { color: var(--secondary) }
+    #status {
+      position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      color: var(--surface); background: var(--text); padding: 9px 17px; border-radius: 22px;
+      font-size: 15px; text-align: center; width: max-content; max-width: 90%; box-shadow: 0 3px 20px #0001;
+    }
+    #status:empty { display: none }
+    @media (hover:hover) {
+      .action:hover { color: white; background: #0064d8 }
+      summary:hover { color: var(--blue) }
+      #share:hover { background: var(--tint) }
+    }
+    @media (min-width: 600px) {
+      main { padding-top: 54px }
+      .app { width: 78px }
+      li { padding-block: 18px }
+      .gesture { min-height: 135px; display: flex; justify-content: center; flex-direction: column }
+    }
+    @media (max-width: 375px) {
+      :root { --inset: 15px; --gap: 10px; --icon: 36px }
+      main { padding-inline: 14px }
+      .app { width: 60px }
+      header { gap: 12px }
+      h3 { font-size: 16px }
+      .action { padding-inline: 14px }
+      .gesture { font-size: 15px; padding-right: 90px }
+      .iphone { width: 94px }
+      .heading p { font-size: 13px }
+      li p { font-size: 14px }
+    }
+    @media (max-width: 340px) {
+      .app { width: 55px }
+      .action { padding-inline: 12px }
+      li p { margin: 7px 0 0 }
+      .lead { font-size: 16px }
+    }
+  </style>
 </head>
 <body>
 <main>
-<header><span class="brand"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 11V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15v-5M22 11h-6a2.5 2.5 0 0 0 0 5h6Z"/></svg>ReceiptLedger</span><a href="https://github.com/aronhy/ReceiptLedger">GitHub ↗</a></header>
-<div class="hero">
-<h1>敲两下，记一笔</h1>
-<p>打开微信或支付宝的单笔账单，轻点两下 iPhone 背面，核对后入账。</p>
-<svg viewBox="0 0 118 132" fill="none" stroke="#1b3b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
-<g transform="rotate(12 67 76)"><rect x="34" y="15" width="66" height="119" rx="14" fill="#1b3b24"/><rect x="28" y="11" width="67" height="120" rx="14" fill="#f6faee"/><rect x="35" y="18" width="26" height="26" rx="8" fill="#d8ebff"/><path d="M43 26h.1M53 36h.1" stroke-width="9"/><circle cx="62" cy="76" r="21" fill="#c6ea9f"/><path d="m52 76 7 7 13-15" stroke-width="4"/></g>
-<path d="M12 40 3 35M17 31l-6-11M26 26l-1-14"/>
-</svg></div>
-<ol>
-<li><span class="num">1</span><div><h2>装好记账脚本</h2>
-<p>用 Safari 打开本页。先安装并打开一次 <a href="https://apps.apple.com/app/scriptable/id1405459188">Scriptable ↗</a>，再下载下方文件。</p>
-<a class="btn" href="./ReceiptLedger.scriptable" download="ReceiptLedger.scriptable">下载 ReceiptLedger 脚本 ↓</a>
-<p>在「文件」的「下载项」打开文档，添加到 Scriptable。保留名称 <b>ReceiptLedger</b>，点卡片运行一次。</p></div></li>
-<li><span class="num">2</span><div><h2>添加快捷指令</h2>
-<p>打开 Apple 分享页，点「添加快捷指令」。</p>
-<a class="btn primary" href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">添加「敲两下记账」 ↗</a>
-</div></li>
-<li><span class="num">3</span><div><h2>绑定轻点背面</h2>
-<p>设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下 → <b>敲两下记账</b>。现在可以打开一笔账单试试了。</p></div></li>
-</ol>
-<section aria-label="更多用法">
-<details><summary>从相册识别旧截图或小票</summary><p>另加一条 <a href="https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d">扫账单记账 ↗</a>。保留名称，在看板点「＋」→「扫当前账单」，选一张图即可。</p></details>
-<details><summary>添加桌面小组件</summary><p>长按主屏幕空白处，添加 Scriptable 小组件。长按小组件进入编辑，选择 ReceiptLedger，将点击动作交给脚本处理。桌面会显示最近的商户和金额。</p></details>
-<details><summary>下载或添加失败怎么办？</summary><p>在微信里请先从右上角菜单选择浏览器打开。也可以<a href="./ReceiptLedger-iPhone.zip" download="ReceiptLedger-iPhone.zip">下载完整安装包</a>，在「文件」中解压，依次打开 .scriptable 和 .shortcut 文件。脚本也可<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">手动安装</a>。</p></details>
-<details><summary>账单存在哪里？</summary><p>快捷指令读取整张截图，在设备上取字，交给 Scriptable 核对。账本以明文保存在 Scriptable 目录，优先使用 iCloud 云盘，初始化不可用时使用本机。启用 iCloud 后，数据可随系统同步。</p></details>
-</section>
-<footer><span>MIT · aronhy</span><a href="https://github.com/aronhy/ReceiptLedger/blob/main/ReceiptLedger.js">查看脚本源码 ↗</a></footer>
+  <header>
+    <svg class="app" viewBox="0 0 80 80" aria-hidden="true">
+      <defs>
+        <linearGradient id="app" x2=".3" y2="1"><stop stop-color="#51baff"/><stop offset=".57" stop-color="#157bff"/><stop offset="1" stop-color="#1850dc"/></linearGradient>
+        <linearGradient id="sheet" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9edff"/></linearGradient>
+      </defs>
+      <path fill="url(#app)" d="M40 0C58 0 67 0 73.5 6.5S80 22 80 40s0 27-6.5 33.5S58 80 40 80s-27 0-33.5-6.5S0 58 0 40 0 13 6.5 6.5 22 0 40 0Z"/>
+      <path fill="#073db4" opacity=".35" d="M23 23h36v42H23z" transform="rotate(9 40 40)"/>
+      <path fill="#a8dbff" d="M24 20q0-4 4-4h27q4 0 4 4v40H24z" transform="rotate(10 40 40)"/>
+      <path fill="url(#sheet)" d="M19 20q0-5 5-5h26q5 0 5 5v43l-6-4-6 4-6-4-6 4-6-4-6 4Z"/>
+      <path d="M27 26h20M27 34h13M27 42h9" fill="none" stroke="#2b8aff" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="54" cy="53" r="14.5" fill="#1453ce" stroke="white" stroke-width="2.8"/>
+      <path d="m48 47 6 7 6-7m-12 7h12m-12 4h12m-6-4v8" fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>
+    <div><h1>敲两下记账</h1><p class="name" lang="en">ReceiptLedger</p></div>
+    <button id="share" type="button" aria-label="分享安装页" title="分享安装页" hidden>
+      <svg width="24" height="25" viewBox="0 0 24 25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 9H5.7a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h12.6a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2H16M12 15V2m-4.3 4.4L12 2l4.3 4.4"/>
+      </svg>
+    </button>
+  </header>
+  <p class="lead">在微信或支付宝里点开一笔账单，敲两下 iPhone 背面。金额和商户会自动填好，核对后点<span class="control">「确认入账」</span>。</p>
+  <section aria-labelledby="install">
+    <div class="heading"><h2 id="install">安装到 iPhone</h2><p>请用 Safari 打开本页</p></div>
+    <ol role="list" class="group">
+      <li>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 44 44" aria-hidden="true">
+            <defs><linearGradient id="code" x2="0" y2="1"><stop stop-color="#333c5b"/><stop offset="1" stop-color="#11162a"/></linearGradient></defs>
+            <rect width="44" height="44" rx="11" fill="url(#code)"/>
+            <path d="M16.8 10q-5 0-5 4.2V18q0 4-4.3 4 4.3 0 4.3 4v3.8q0 4.2 5 4.2M27.2 10q5 0 5 4.2V18q0 4 4.3 4-4.3 0-4.3 4v3.8q0 4.2-5 4.2" fill="none" stroke="#e7edff" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+          <h3>安装 Scriptable</h3>
+          <a class="action" aria-label="在 App Store 获取 Scriptable" href="https://apps.apple.com/app/scriptable/id1405459188">获取</a>
+        </div>
+        <p>装好后打开一次，再回到这里。</p>
+      </li>
+      <li>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 44 44" aria-hidden="true">
+            <defs><linearGradient id="file" x2="0" y2="1"><stop stop-color="#51baff"/><stop offset="1" stop-color="#0071ee"/></linearGradient></defs>
+            <rect width="44" height="44" rx="11" fill="url(#file)"/>
+            <path d="M11 11a4 4 0 0 1 4-4h9l9 9v17a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4Z" fill="#fff"/>
+            <path d="M24 7v6a3 3 0 0 0 3 3h6Z" fill="#aadfff"/>
+            <path d="M22 19v11m-5-5 5 5 5-5" fill="none" stroke="#087ff9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h3>导入账本</h3>
+          <a class="action" aria-label="下载 ReceiptLedger 记账脚本" href="./ReceiptLedger.scriptable" download="ReceiptLedger.scriptable">下载</a>
+        </div>
+        <p>打开文件，点 <span class="label" lang="en">Add to My Scripts</span>。名字不用改。再点 <span class="label">ReceiptLedger</span>，就能看到<span class="control">「我的账本」</span>。</p>
+      </li>
+      <li>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 44 44" aria-hidden="true">
+            <defs>
+              <linearGradient id="lower" x2=".8" y2="1"><stop stop-color="#08ccfa"/><stop offset="1" stop-color="#1656fe"/></linearGradient>
+              <linearGradient id="upper" x2=".7" y2="1"><stop stop-color="#ff3264"/><stop offset=".55" stop-color="#ee448f"/><stop offset="1" stop-color="#6656ff"/></linearGradient>
+            </defs>
+            <rect width="44" height="44" rx="11" fill="#101849"/>
+            <path d="M18.8 17.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 29.6q-4-2.6 0-5.2Z" fill="url(#lower)"/>
+            <path d="M18.8 7.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 19.6q-4-2.6 0-5.2Z" fill="url(#upper)"/>
+          </svg>
+          <h3>添加快捷指令</h3>
+          <a class="action" aria-label="添加快捷指令「敲两下记账」" href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">添加</a>
+        </div>
+        <p>看到「敲两下记账」后，点底部的<span class="control">「添加快捷指令」</span>。</p>
+      </li>
+    </ol>
+  </section>
+  <section aria-labelledby="setup">
+    <h2 id="setup">设置「轻点背面」</h2>
+    <div class="group gesture">
+      <p>打开「设置」→「辅助功能」→<span class="control">「触控」</span>，滑到底部，点<span class="control">「轻点背面」</span>。</p>
+      <p>选「轻点两下」，再选<b>「敲两下记账」</b>。</p>
+      <svg class="iphone" viewBox="0 0 150 163" aria-hidden="true">
+        <defs>
+          <linearGradient id="rim" x2="1" y2=".5"><stop stop-color="#8797ad"/><stop offset=".22" stop-color="#e7f1ff"/><stop offset=".65" stop-color="#abbad0"/><stop offset="1" stop-color="#61718c"/></linearGradient>
+          <linearGradient id="back" x1="0" y1=".4" x2=".96" y2=".75"><stop stop-color="#bfd0e6"/><stop offset=".22" stop-color="#e2ecf9"/><stop offset="1" stop-color="#b4c7df"/></linearGradient>
+          <radialGradient id="lens"><stop stop-color="#182037"/><stop offset=".4" stop-color="#0a101e"/><stop offset=".65" stop-color="#29334b"/><stop offset="1" stop-color="#080b15"/></radialGradient>
+          <g id="camera">
+            <circle r="10.7" fill="#9bacc3" stroke="#eff7ff" stroke-width=".9"/>
+            <circle r="9.2" fill="url(#lens)"/><circle cx="-2.2" cy="-2" r="2.2" fill="#536bb9" opacity=".6"/>
+            <circle cx="2" cy="2" r="1.1" fill="#52b6ff" opacity=".38"/>
+          </g>
+        </defs>
+        <g transform="rotate(15 80 112)">
+          <rect x="24" y="15" width="110" height="214" rx="23" fill="url(#rim)" stroke="#7588a4"/>
+          <path d="M24 66v12m0 9v20m0 8v20" stroke="#859ab5" stroke-width="4.2" stroke-linecap="round"/>
+          <rect x="27" y="17" width="106" height="211" rx="21" fill="url(#back)" stroke="#f1f7ff" stroke-width="1.4"/>
+          <rect x="33" y="24" width="48" height="48" rx="15" fill="#a6b8d1" opacity=".65"/>
+          <rect x="34" y="23" width="47" height="47" rx="14" fill="#cedcf0" stroke="#f4f8ff"/>
+          <use href="#camera" x="47.5" y="36.5"/><use href="#camera" x="67.5" y="56.5"/>
+          <circle cx="68" cy="36" r="4.4" fill="#fff7df" stroke="#b2c1d2"/>
+          <circle cx="47" cy="57" r="1.6" fill="#8493ad"/>
+          <g fill="none" stroke="#1676fe">
+            <circle cx="79" cy="112" r="29" stroke-width="2" opacity=".26"/>
+            <circle cx="79" cy="112" r="20" stroke-width="2.5" opacity=".6"/>
+            <circle cx="79" cy="112" r="10" fill="#1676fe"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <p class="note">第一次用时，按提示允许打开 Scriptable。只想试试的话，点「取消」就不会入账。</p>
+  </section>
+  <section aria-labelledby="help">
+    <h2 id="help">常见问题</h2>
+    <div class="group">
+      <details>
+        <summary>下载的文件在哪儿？</summary>
+        <p>打开「文件」，在「下载项」里找 ReceiptLedger。如果点开后没有跳到 Scriptable，就长按文件，点「共享」，再选 Scriptable。</p>
+        <p>如果在微信里点「下载」没反应，点右上角的「…」，用 Safari 打开本页。</p>
+      </details>
+      <details>
+        <summary>快捷指令加不上，怎么办？</summary>
+        <p>先看看手机里有没有 <a href="https://apps.apple.com/app/shortcuts/id915249334">快捷指令</a> 这个 App。装好了还是打不开链接，就<a href="./ReceiptLedger-iPhone.zip" download="ReceiptLedger-iPhone.zip">下载完整安装包</a>。</p>
+        <p>在「文件」里点一下压缩包。打开解压后的文件夹，点「敲两下记账.shortcut」，按提示添加就行。</p>
+        <p>如果想自己粘贴代码，可以看<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">手动安装说明</a>。</p>
+      </details>
+      <details>
+        <summary>截图和小票也能记吗？</summary>
+        <p>可以。先添加<a href="https://www.icloud.com/shortcuts/e3971575fa91436891c01a38adb3547d">「扫账单记账」</a>，不用改名。打开账本，点「＋」→「扫当前账单」，从相册选一张截图或小票照片。</p>
+      </details>
+      <details>
+        <summary>怎么把账本放到主屏幕上？</summary>
+        <p>长按主屏幕空白处，点「编辑」→「添加小组件」。搜 Scriptable，选个喜欢的尺寸，点「添加小组件」。</p>
+        <p>长按刚加的小组件，点「编辑小组件」，在 Script 里选 ReceiptLedger。这样就能在主屏幕上看到本月支出和最近两笔消费。</p>
+      </details>
+      <details>
+        <summary>账单会传到哪里？</summary>
+        <p>敲两下时，快捷指令会截下整个屏幕，在手机上识别文字。这个网站收不到你的截图和账单。</p>
+        <p>开了 iCloud 云盘，账本会存进 Scriptable 文件夹，可能同步到你的其他设备。没开的话，就存在这台 iPhone 上。打开账本文件能直接看到明细，分享时只发安装链接就好。</p>
+      </details>
+    </div>
+  </section>
+  <footer><span>aronhy · MIT</span><a href="https://github.com/aronhy/ReceiptLedger">GitHub</a><a href="https://github.com/aronhy/ReceiptLedger/blob/main/ReceiptLedger.js">查看脚本</a></footer>
 </main>
+<div id="status" role="status" aria-live="polite"></div>
+<script>
+  const share = document.getElementById('share')
+  const statusBox = document.getElementById('status')
+  const pageUrl = 'https://aronhy.github.io/ReceiptLedger/'
+  let timeout
+  if (!navigator.share) {
+    share.title = '复制安装链接'
+    share.setAttribute('aria-label', share.title)
+  }
+  share.hidden = false
+  share.addEventListener('click', async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: '敲两下记账', url: pageUrl })
+        return
+      } catch (error) {
+        if (error.name === 'AbortError') return
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(pageUrl)
+      statusBox.textContent = '已复制安装链接'
+      clearTimeout(timeout)
+      timeout = setTimeout(() => { statusBox.textContent = '' }, 2200)
+    } catch {
+      window.prompt('复制这个链接，发给朋友', pageUrl)
+    }
+  })
+</script>
 </body>
 </html>
