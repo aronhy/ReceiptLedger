@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="./taptap.svg">
   <title>taptap · 微信、支付宝都能用</title>
   <meta name="description" content="在微信或支付宝里，敲两下 iPhone 背面就能打开菜单。看单笔详情时选「记当前账单」，看账单列表时选「连续记账」。核对后再确认入账。">
   <style>
@@ -57,7 +58,7 @@
                calc(22px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     }
     header { display: flex; align-items: center; gap: 15px }
-    .app { width: 70px; flex: none; filter: drop-shadow(0 3px 5px #004aab1f) }
+    .app { width: 70px; height: auto; flex: none; filter: drop-shadow(0 3px 5px #3228bf24) }
     h1 { font-size: clamp(26px,7.2vw,32px); line-height: 1.22; letter-spacing: -.7px; font-weight: 700 }
     .name { font-size: 15px; letter-spacing: -.2px; color: var(--secondary); margin-top: 2px }
     #share {
@@ -163,19 +164,7 @@
 <body>
 <main>
   <header>
-    <svg class="app" viewBox="0 0 80 80" aria-hidden="true">
-      <defs>
-        <linearGradient id="app" x2=".3" y2="1"><stop stop-color="#51baff"/><stop offset=".57" stop-color="#157bff"/><stop offset="1" stop-color="#1850dc"/></linearGradient>
-        <linearGradient id="sheet" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9edff"/></linearGradient>
-      </defs>
-      <path fill="url(#app)" d="M40 0C58 0 67 0 73.5 6.5S80 22 80 40s0 27-6.5 33.5S58 80 40 80s-27 0-33.5-6.5S0 58 0 40 0 13 6.5 6.5 22 0 40 0Z"/>
-      <path fill="#073db4" opacity=".35" d="M23 23h36v42H23z" transform="rotate(9 40 40)"/>
-      <path fill="#a8dbff" d="M24 20q0-4 4-4h27q4 0 4 4v40H24z" transform="rotate(10 40 40)"/>
-      <path fill="url(#sheet)" d="M19 20q0-5 5-5h26q5 0 5 5v43l-6-4-6 4-6-4-6 4-6-4-6 4Z"/>
-      <path d="M27 26h20M27 34h13M27 42h9" fill="none" stroke="#2b8aff" stroke-width="3.5" stroke-linecap="round"/>
-      <circle cx="54" cy="53" r="14.5" fill="#1453ce" stroke="white" stroke-width="2.8"/>
-      <path d="m48 47 6 7 6-7m-12 7h12m-12 4h12m-6-4v8" fill="none" stroke="white" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-    </svg>
+    <img class="app" src="./taptap.svg" width="80" height="80" alt="">
     <div><h1>taptap</h1><p class="name">微信、支付宝都能用</p></div>
     <button id="share" type="button" aria-label="分享安装页" title="分享安装页" hidden>
       <svg width="24" height="25" viewBox="0 0 24 25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
