@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>敲两下记账 · 在 iPhone 上安装 ReceiptLedger</title>
-  <meta name="description" content="敲两下 iPhone 背面，选微信或支付宝。打开一笔账单，再敲两下选「记当前账单」，核对后就能记账。">
+  <meta name="description" content="敲两下 iPhone 背面，直接打开支付宝账单。也能在微信或支付宝的单笔详情页敲两下，识别金额和商户，核对后记账。">
   <style>
     :root {
       --page: #f2f2f7;
@@ -179,7 +179,7 @@
       </svg>
     </button>
   </header>
-  <p class="lead">解锁 iPhone，敲两下背面，选<span class="control">「打开微信」</span>或<span class="control">「打开支付宝」</span>。点开一笔账单，再敲两下，选<span class="control">「记当前账单」</span>。</p>
+  <p class="lead">敲两下 iPhone 背面，选<span class="control">「打开支付宝账单」</span>就能看到交易列表。点开一笔，再敲两下选<span class="control">「记当前账单」</span>。微信的账单详情页也能这样记。</p>
   <section aria-labelledby="install">
     <div class="heading"><h2 id="install">安装到 iPhone</h2><p>请用 Safari 打开本页</p></div>
     <ol role="list" class="group">
@@ -221,9 +221,9 @@
             <path d="M18.8 7.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 19.6q-4-2.6 0-5.2Z" fill="url(#upper)"/>
           </svg>
           <h3>添加记账菜单</h3>
-          <a class="action" aria-label="添加快捷指令「敲两下记账（菜单版）」" href="https://www.icloud.com/shortcuts/61e074a2e81d4d918cb310129e84916b">添加</a>
+          <a class="action" aria-label="添加快捷指令「敲两下记账 1.4」" href="https://www.icloud.com/shortcuts/f600fe571f224c299c3a533834c7548f">添加</a>
         </div>
-        <p>点底部的<span class="control">「添加快捷指令」</span>。已经装过账本的话，从这一步开始就行。</p>
+        <p>点<span class="control">「添加快捷指令」</span>。已装过账本？从这步开始，记得重新设置「轻点背面」。</p>
       </li>
     </ol>
   </section>
@@ -231,7 +231,7 @@
     <h2 id="setup">设置「轻点背面」</h2>
     <div class="group gesture">
       <p>打开「设置」→「辅助功能」→<span class="control">「触控」</span>，滑到底部，点<span class="control">「轻点背面」</span>。</p>
-      <p>点「轻点两下」，往下滑，选<b>敲两下记账（菜单版）</b>。</p>
+      <p>点「轻点两下」，往下滑，选<b>敲两下记账 1.4</b>。</p>
       <a class="try" href="./try.html">拿示例账单试试</a>
       <svg class="iphone" viewBox="0 0 150 163" aria-hidden="true">
         <defs>
@@ -269,17 +269,18 @@
       <details>
         <summary>敲了两下没反应，怎么办？</summary>
         <p>先解锁 iPhone。在主屏幕上试就行，拿稳手机，在背面中间快速敲两下，像敲门一样。</p>
-        <p>如果「轻点背面」里有「显示横幅」，把它打开再试。顶部出现「轻点两下」，说明手机认出了手势。看看选的是不是「敲两下记账（菜单版）」。</p>
-        <p>也可以打开「快捷指令」，点一下紫色的「敲两下记账（菜单版）」，看看能不能弹出三个选项。</p>
+        <p>如果「轻点背面」里有「显示横幅」，把它打开再试。顶部出现「轻点两下」，说明手机认出了手势。看看选的是不是「敲两下记账 1.4」。</p>
+        <p>也可以打开「快捷指令」，点一下紫色的「敲两下记账 1.4」，看看能不能弹出三个选项。</p>
       </details>
       <details>
-        <summary>一定要先打开账单吗？</summary>
-        <p>想打开微信或支付宝，解锁后在哪儿敲都行。想记账，就先让屏幕显示那一笔的详情，再敲两下，选「记当前账单」。检查金额和商户，点「确认入账」才会保存。</p>
-        <p>已经在账单详情页了？直接敲两下选「记当前账单」就行，云闪付也能这样用。</p>
+        <summary>微信和支付宝怎么找账单？</summary>
+        <p>支付宝可以直达。解锁后敲两下，选「打开支付宝账单」。如果只到了首页，点「我的 → 账单」。</p>
+        <p>微信暂时只能打开 App。刚付完款，点「微信支付」通知里的「查看账单详情」最快。要找以前的交易，选「打开微信」，再点「我 → 服务 → 钱包 → 账单」。</p>
+        <p>点开要记的那一笔，敲两下选「记当前账单」。核对金额和商户，点「确认入账」才会保存。云闪付的单笔详情也能这样记。</p>
       </details>
       <details>
         <summary>能跳过菜单，直接记账吗？</summary>
-        <p>可以。添加<a href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">直达版</a>，把「轻点两下」改成「敲两下记账」，选名字里不带「菜单版」的那条。以后每次敲两下都会截屏。</p>
+        <p>可以。添加<a href="https://www.icloud.com/shortcuts/ba4b9e49353c46a4bb4bf7dbba3bd05e">直达版</a>，把「轻点两下」改成蓝色的「敲两下记账」。以后每次敲两下都会截屏。</p>
       </details>
       <details>
         <summary>下载的文件在哪儿？</summary>
@@ -289,7 +290,7 @@
       <details>
         <summary>快捷指令加不上，怎么办？</summary>
         <p>先看看手机里有没有 <a href="https://apps.apple.com/app/shortcuts/id915249334">快捷指令</a> 这个 App。装好了还是打不开链接，就<a href="./ReceiptLedger-iPhone.zip" download="ReceiptLedger-iPhone.zip">下载完整安装包</a>。</p>
-        <p>在「文件」里点一下压缩包。打开解压后的文件夹，点「敲两下记账（菜单版）.shortcut」，按提示添加就行。</p>
+        <p>在「文件」里点一下压缩包。打开解压后的文件夹，点「敲两下记账 1.4.shortcut」，按提示添加就行。</p>
         <p>如果想自己粘贴代码，可以看<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">手动安装说明</a>。</p>
       </details>
       <details>
@@ -303,7 +304,7 @@
       </details>
       <details>
         <summary>账单会传到哪里？</summary>
-        <p>选「打开微信」或「打开支付宝」只会打开 App。选「记当前账单」时，手机才会截下整个屏幕，在本机识别文字。这个网站收不到你的截图和账单。</p>
+        <p>选「打开微信」或「打开支付宝账单」时，快捷指令不会截屏。选「记当前账单」时，手机才会截下整个屏幕，在本机识别文字。这个网站收不到你的截图和账单。</p>
         <p>开了 iCloud 云盘，账本会存进 Scriptable 文件夹，可能同步到你的其他设备。没开的话，就存在这台 iPhone 上。打开账本文件能直接看到明细，分享时只发安装链接就好。</p>
       </details>
     </div>

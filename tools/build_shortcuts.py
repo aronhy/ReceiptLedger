@@ -9,7 +9,10 @@ import uuid
 from pathlib import Path
 
 SCRIPT_URL = "scriptable:///run/ReceiptLedger?ocr="
-MENU_NAME = "敲两下记账（菜单版）"
+ALIPAY_BILLS = "alipays://platformapi/startapp?appId=20000003"
+MENU_NAME = "敲两下记账 1.4"
+# 沿用原菜单的动作 ID，版本号仅用于区分安装名称。
+MENU_ID_SEED = "敲两下记账（菜单版）"
 
 
 def text_token(output, prefix=""):
@@ -63,11 +66,12 @@ def build(name, color, source, output_name, **options):
 
 def build_menu():
     """三个分支互斥，只有选择记账后才截屏。"""
-    workflow = build(MENU_NAME, 2071128575, "takescreenshot", "Screenshot")
+    workflow = build(MENU_ID_SEED, 2071128575, "takescreenshot", "Screenshot")
+    workflow["WFWorkflowName"] = MENU_NAME
     scan = workflow["WFWorkflowActions"]
     actions = []
-    titles = ["打开微信", "打开支付宝", "记当前账单"]
-    group = str(uuid.uuid5(uuid.NAMESPACE_URL, MENU_NAME + "/menu")).upper()
+    titles = ["打开微信", "打开支付宝账单", "记当前账单"]
+    group = str(uuid.uuid5(uuid.NAMESPACE_URL, MENU_ID_SEED + "/menu")).upper()
 
     def add(action, **params):
         uid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{group}/{len(actions)}")).upper()
@@ -80,13 +84,13 @@ def build_menu():
         add("choosefrommenu", GroupingIdentifier=group, WFControlFlowMode=mode, **options)
 
     menu(0, WFMenuPrompt="要做什么？", WFMenuItems=titles)
-    for title, name, bundle in [
-        (titles[0], "微信", "com.tencent.xin"),
-        (titles[1], "支付宝", "com.alipay.iphoneclient"),
-    ]:
-        menu(1, WFMenuItemTitle=title)
-        add("openapp", WFAppIdentifier=bundle,
-            WFSelectedApp={"Name": name, "BundleIdentifier": bundle})
+    # 微信未提供直达个人账单的快捷操作，保留官方 App 入口。
+    menu(1, WFMenuItemTitle=titles[0])
+    add("openapp", WFAppIdentifier="com.tencent.xin",
+        WFSelectedApp={"Name": "微信", "BundleIdentifier": "com.tencent.xin"})
+    # 使用固定的账单列表地址，不向支付宝传入截图、金额或其他参数。
+    menu(1, WFMenuItemTitle=titles[1])
+    add("openurl", WFInput=ALIPAY_BILLS)
     menu(1, WFMenuItemTitle=titles[2])
     # 留时间让菜单收起，避免截到菜单本身。
     add("delay", WFDelayTime=1)

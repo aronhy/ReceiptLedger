@@ -13,22 +13,25 @@ class MenuTest(unittest.TestCase):
 
     def test_menu(self):
         self.assertEqual(self.kinds, [
-            "choosefrommenu", "choosefrommenu", "openapp", "choosefrommenu", "openapp",
+            "choosefrommenu", "choosefrommenu", "openapp", "choosefrommenu", "openurl",
             "choosefrommenu", "delay", "takescreenshot", "extracttextfromimage",
             "urlencode", "openurl", "choosefrommenu",
         ])
         menu = [p for k, p in zip(self.kinds, self.params) if k == "choosefrommenu"]
         self.assertEqual(len({p["GroupingIdentifier"] for p in menu}), 1)
         self.assertEqual([p["WFControlFlowMode"] for p in menu], [0, 1, 1, 1, 2])
-        titles = ["打开微信", "打开支付宝", "记当前账单"]
+        titles = ["打开微信", "打开支付宝账单", "记当前账单"]
         self.assertEqual(menu[0]["WFMenuItems"], titles)
         self.assertEqual([p["WFMenuItemTitle"] for p in menu[1:-1]], titles)
 
-    def test_apps(self):
-        for index, name, app in [(2, "微信", "com.tencent.xin"), (4, "支付宝", "com.alipay.iphoneclient")]:
-            action = self.params[index]
-            self.assertEqual(action["WFAppIdentifier"], app)
-            self.assertEqual(action["WFSelectedApp"], {"Name": name, "BundleIdentifier": app})
+    def test_wechat(self):
+        action = self.params[2]
+        self.assertEqual(action["WFAppIdentifier"], "com.tencent.xin")
+        self.assertEqual(action["WFSelectedApp"], {"Name": "微信", "BundleIdentifier": "com.tencent.xin"})
+
+    def test_alipay_bill_list(self):
+        self.assertEqual(self.params[4]["WFInput"], "alipays://platformapi/startapp?appId=20000003")
+        self.assertEqual(set(self.params[4]), {"UUID", "WFInput"})
 
     def test_receipt(self):
         p = self.params
