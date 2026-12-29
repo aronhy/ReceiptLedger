@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>taptap · 微信、支付宝都能用</title>
-  <meta name="description" content="在微信或支付宝里点开一笔账单，敲两下 iPhone 背面。手机帮你填好店名和金额，你看一眼，没错就能存。">
+  <meta name="description" content="在微信或支付宝里，敲两下 iPhone 背面就能打开菜单。看单笔详情时选「记当前账单」，看账单列表时选「连续记账」。核对后再确认入账。">
   <style>
     :root {
       --page: #f2f2f7;
@@ -228,11 +228,12 @@
             <path d="M18.8 7.2q3.2-2 6.4 0l11.3 7.2q4 2.6 0 5.2l-11.3 7.2q-3.2 2-6.4 0L7.5 19.6q-4-2.6 0-5.2Z" fill="url(#upper)"/>
           </svg>
           <h3>加个快捷指令</h3>
-          <a class="action" aria-label="添加快捷指令「taptap」" href="https://www.icloud.com/shortcuts/84906b1b266546809d33dcb6a19731ac">添加</a>
+          <a class="action" aria-label="添加快捷指令「taptap」" href="./taptap.shortcut" download="taptap.shortcut">下载</a>
         </div>
-        <p>点「添加」，再点屏幕下方的<span class="control">「添加快捷指令」</span>。如果已经有 taptap 账本，就从这一步开始。</p>
+        <p>在「文件」的「下载项」里打开 <b>taptap.shortcut</b>，点<span class="control">「添加快捷指令」</span>。</p>
       </li>
     </ol>
+    <p class="note">从旧版升级到 2.0？请重新下载账本脚本，再添加快捷指令。两处遇到重名都选「替换」，原来的账单会保留。</p>
   </section>
   <section aria-labelledby="setup">
     <h2 id="setup">最后一步</h2>
@@ -274,15 +275,21 @@
     <h2 id="help">常见问题： 懒得改了，凑合看把</h2>
     <div class="group">
       <details>
+        <summary>「连续记账」怎么用？</summary>
+        <p>打开微信或支付宝的账单列表，停在想记的第一笔。敲两下手机背面，选「连续记账」。一次只扫一个 App。</p>
+        <p>先别动。每震动一次，就手动往上滑一次，让上一屏最后一两笔还留在屏幕上。共滑 3 次，截 4 屏。滑到底了就停下，等核对页打开。</p>
+        <p>核对笔数、商户和金额，点开一笔就能改。疑似重复的账单默认不选，确定是另一笔再单独勾选。最后点「确认入账」，只保存勾选的账单。</p>
+      </details>
+      <details>
         <summary>敲了两下，怎么没反应？</summary>
-        <p>先解锁手机，打开「快捷指令」，点紫色的「taptap」。能看到三个选项，就说明装好了。</p>
+        <p>先解锁手机，打开「快捷指令」，点紫色的「taptap」。看到四个选项，其中有「连续记账」，就说明新版装好了。</p>
         <p>再去「设置」里看看，「轻点两下」右边要写着「taptap」。打开「显示横幅」再试一次。敲对了，屏幕上方会弹出提示。</p>
       </details>
       <details>
         <summary>每次都得自己找账单吗？</summary>
         <p>用<b>支付宝</b>，解锁后敲两下，选「打开支付宝账单」就能看到最近的交易。如果只到了首页，点「我的 → 账单」。</p>
         <p>刚用<b>微信</b>付完钱，点「微信支付」消息里的「查看账单详情」最快。想翻以前的账，选「打开微信」，再点「我 → 服务 → 钱包 → 账单」。</p>
-        <p>已经在看那笔账单了？直接敲两下，选「记当前账单」。云闪付也可以这样记。</p>
+        <p>已经在看那笔账单了？直接敲两下，选「记当前账单」。核对金额、商户和分类，再点「确认入账」。云闪付也可以这样记。</p>
       </details>
       <details>
         <summary>能不能敲两下就记，少点一次？</summary>
@@ -294,7 +301,7 @@
         <p>在微信里下载不了？点右上角的「…」，用 Safari 打开这页再试。也可以<a href="https://github.com/aronhy/ReceiptLedger#第一次使用">复制代码自己装</a>。</p>
       </details>
       <details>
-        <summary>点了「添加」，怎么没跳过去？</summary>
+        <summary>快捷指令下载了，怎么打不开？</summary>
         <p>看看手机里还有没有 <a href="https://apps.apple.com/app/shortcuts/id915249334">快捷指令</a>。以前删过的话，先装回来。</p>
         <p>还是打不开？<a href="./taptap-iPhone.zip" download="taptap-iPhone.zip">下载压缩包</a>，在「文件」里点它一下。打开旁边多出来的文件夹，点「taptap.shortcut」，再点「添加快捷指令」。</p>
       </details>
@@ -309,7 +316,7 @@
       </details>
       <details>
         <summary>我的账单，别人能看到吗？</summary>
-        <p>这个网站收不到你的账单。菜单里只有「记当前账单」会截屏。手机会读整张图上的字，所以记账前最好先把通知划走。</p>
+        <p>这个网站收不到你的账单。「记当前账单」截 1 张整屏，「连续记账」每轮截 4 张整屏。手机会读整张图上的字，记账前先把通知划走，截完前别切换 App。</p>
         <p>开了 iCloud 云盘，账本可能同步到你用同一账号登录的其他设备。没开就存在手机上。能打开账本文件的人也能看到明细，推荐给朋友时，发这个网页就够了。</p>
       </details>
     </div>

@@ -3,11 +3,12 @@
 // icon-color: light-green; icon-glyph: wallet;
 
 /*
- * taptap.js  ·  1.5  ·  iPhone / Scriptable
+ * taptap.js  ·  2.0  ·  iPhone / Scriptable
  * 1. 在 Scriptable 新建名为 taptap 的脚本，粘贴本文件，运行一次。
  * 2. 添加快捷指令「taptap」。打开「设置」→「辅助功能」→「触控」，
  *    选「轻点背面」→「轻点两下」→「taptap」。
  * 3. 打开单笔账单详情，轻点两下背面，选「记当前账单」，核对后点「确认入账」。
+ *    在账单列表选「连续记账」，等 2 秒，每次震动后向上滑一屏，共滑三次。
  *    想跳过菜单，可改绑「taptap 直记」，轻点两下直接截屏，仍需确认入账。
  * 4. 要记旧截图或小票，添加「taptap 相册」，在账本点「＋」→「扫当前账单」。
  * 5. 添加 Scriptable 桌面小组件，选择 taptap 并允许脚本设置点击动作。
@@ -149,6 +150,148 @@ function duplicateOf(entries, txId, exceptId) {
   return key && entries.find(e => e.id !== exceptId && String(e.txId || '').trim().toUpperCase() === key)
 }
 
+// iPhone 镜像有时把锁屏和当前窗口一起交给取字动作。锁屏通知不参与解析，也不显示在核对页。
+function billScreen(raw) {
+  const lines = raw.trim().split('\n')
+  const lock = lines.findIndex(line =>
+    /iPhone\s*(?:使用中|正在使用|in use)|正在从.*使用此\s*iPhone|iPhone\s*镜像中/i.test(line))
+  if (lock < 0) return raw.trim()
+  // 镜像状态栏可能把信号图标读成紧邻时间的数字。优先定位账单列表的导航栏。
+  const heading = lines.findIndex((line,i)=> i > lock && /^(?:[^\u4e00-\u9fff]{0,3}搜索|全部)$/.test(line.trim()) &&
+    lines.slice(i+1,i+6).some(v=>/^(?:服务中|待评价|筛选)/.test(v.trim())))
+  if (heading >= 0) return lines.slice(heading).join('\n').trim()
+  const start = lines.findIndex((line, i) => i > lock &&
+    /^\s*\d{1,2}[:：]\d{2}[^\d\u4e00-\u9fff]{0,8}$/.test(line))
+  // 无法分离出前台内容时，舍弃这一屏，避免通知金额混入账单。
+  return start < 0 ? '' : lines.slice(start+1).join('\n').trim()
+}
+
+// 连续截屏只在本轮核对期间使用。首尾和页数均完整，才交给列表解析器。
+function decodeBillPages(raw) {
+  const text = String(raw || '').replace(/\r\n?/g, '\n').trim()
+  check(text.startsWith('TAP2_BEGIN\n') && text.endsWith('\nTAP2_END'),
+    '没收到完整的 4 屏账单，请返回列表重新运行「连续记账」')
+  const pages = text.slice('TAP2_BEGIN\n'.length, -'\nTAP2_END'.length).split('\n--TAP2--\n')
+  check(pages.length === 4 && text.length <= 32000, '这次截屏内容不完整或过长，请重新试一次')
+  return pages.map(billScreen)
+}
+
+function batchPayload(query) {
+  if (query.batch64 == null) return query.batch
+  let encoded = String(query.batch64)
+  // 部分系统版本的 URL 参数会保留一层百分号转义。
+  if (encoded.includes('%')) {
+    try { encoded = decodeURIComponent(encoded) }
+    catch (_) { throw new Error('收到的文字不完整，请重新扫描') }
+  }
+  encoded = encoded.replace(/ /g,'+').replace(/[\r\n]/g,'')
+  check(encoded.length <= 160000 && /^[a-zA-Z0-9+/]+={0,2}$/.test(encoded), '收到的文字不完整，请重新扫描')
+  // URL 解析可能吃掉查询值末尾的等号。只补编码填充，正文仍须通过四屏首尾校验。
+  const bare = encoded.replace(/=+$/,'')
+  check(bare.length%4 !== 1, '收到的文字不完整，请重新扫描')
+  const bytes = Data.fromBase64String(bare + '='.repeat((4-bare.length%4)%4))
+  check(bytes, '账单文字解码失败，请重新扫描')
+  return bytes.toRawString()
+}
+
+function billMinute(item) {
+  // 详情页常显示商户名，列表可能在同一名字后多出“订单”二字。仅用于提示，不改原文。
+  const merchant = String(item.merchant || '').normalize('NFKC')
+    .replace(/\s/g,'').toLowerCase().replace(/^(.{2,})订单$/, '$1')
+  return [String(item.datetime).slice(0,16).replace(' ','T'), item.type, merchant].join('|')
+}
+
+function billKey(item) {
+  return billMinute(item) + '|' + Math.round(item.amount * 100)
+}
+
+function billId(item) {
+  return String(item.txId || '').trim().toUpperCase()
+}
+
+// 有不同单号的两笔即使同店同价也能区分。缺少单号时只提示，用户仍可手动勾选。
+function billIndex(entries) {
+  const ids = new Set(), seen = new Set(), uncertain = new Set()
+  function add(item) {
+    const id = billId(item), key = billKey(item)
+    if (id) ids.add(id)
+    else uncertain.add(key)
+    seen.add(key)
+  }
+  entries.forEach(add)
+  return { add, exact: row => !!billId(row) && ids.has(billId(row)),
+    possible: row => (billId(row) ? uncertain : seen).has(billKey(row)) }
+}
+
+function prepareBatch(pages, data, now = new Date()) {
+  const { rows, missed } = parseBillPages(pages, now)
+  const book = billIndex(data.entries), previous = billIndex([])
+  const sameMinute = new Map()
+  for (const row of rows) {
+    const key = billMinute(row)
+    const neighbor = sameMinute.get(key)
+    const conflict = neighbor && neighbor.page !== row.page && neighbor.amount !== row.amount &&
+      (!billId(row) || !billId(neighbor))
+    row.locked = book.exact(row) || previous.exact(row)
+    row.duplicate = book.exact(row) ? '这个单号已入账' :
+      previous.exact(row) ? '与前面的单号相同' :
+      book.possible(row) ? '账本里可能已有这笔' :
+      previous.possible(row) ? '与前面的记录相似' :
+      conflict ? '同一时间的两屏金额不同，请单独核对' : ''
+    if (conflict && !neighbor.locked) {
+      neighbor.selected = false
+      neighbor.duplicate = neighbor.duplicate || '另一屏的金额不同，请单独核对'
+    }
+    if (!neighbor) sameMinute.set(key,row)
+    if (!data.settings.categories.includes(row.category)) {
+      row.category = data.settings.categories[0]
+      row.warning = '请核对分类'
+    }
+    row.selected = !row.duplicate && !row.warning
+    previous.add(row)
+  }
+  return { pages, rows, missed }
+}
+
+function validatedEntry(v, txId, settings, id) {
+  check(['income','expense'].includes(v.type), '请选择收支类型')
+  check(settings.categories.includes(v.category), '请选择分类')
+  const merchant = String(v.merchant || '').trim()
+  check(merchant, '请填写商户或对方名称')
+  return { id: id || UUID.string(), txId, type: v.type, amount: moneyValue(v.amount),
+    category: v.category, merchant, datetime: cleanDate(v.datetime), note: String(v.note || '').trim() }
+}
+
+function saveBatch(db, session, selection) {
+  const { entries, settings } = db.data
+  const batch = session.batch
+  check(batch && Array.isArray(selection) && selection.length && selection.length <= batch.rows.length,
+    '请先勾选要记的账单，已结束的核对不能重复提交')
+  const before = new Map(session.data.entries.map(e => [e.id,e]))
+  const changed = billIndex(entries.filter(e => {
+    const prev = before.get(e.id)
+    return !prev || billKey(prev) !== billKey(e) || billId(prev) !== billId(e)
+  }))
+  const current = billIndex(entries)
+  const picked = new Set()
+  const additions = selection.map(v => {
+    const i = v && v.index
+    check(Number.isInteger(i) && i >= 0 && i < batch.rows.length && !picked.has(i), '账单选择有误，请重新勾选')
+    picked.add(i)
+    const row = batch.rows[i]
+    check(!row.locked, '已记过的交易单号不能重复入账')
+    const entry = validatedEntry(v, row.txId || '', settings)
+    check(!current.exact(entry) && !changed.possible(entry),
+      '第 ' + (i+1) + ' 笔可能刚在其他窗口入账，请取消勾选或重新扫描')
+    current.add(entry)
+    return entry
+  })
+  entries.unshift(...additions)
+  try { db.saveBook() }
+  catch (error) { entries.splice(0, additions.length); throw error }
+  return additions.length
+}
+
 function unchanged(current, previous, id) {
   const item = current.find(x => x.id === id)
   const before = previous.find(x => x.id === id)
@@ -177,6 +320,10 @@ async function handleAction(store, session, msg) {
       done = true
       result.toast = '已取消，未入账'
       break
+    case 'importBatch':
+      result.toast = '已入账 ' + saveBatch(db, session, v) + ' 笔'
+      done = true
+      break
     case 'entry': {
       const edit = v.id ? unchanged(entries, old.entries, v.id) : null
       check(!msg.ocr || (session.pending && !edit), '本次核对已结束')
@@ -186,15 +333,7 @@ async function handleAction(store, session, msg) {
         done = !!msg.ocr
         break
       }
-      check(['income','expense'].includes(v.type), '请选择收支类型')
-      check(settings.categories.includes(v.category), '请选择分类')
-      const merchant = String(v.merchant || '').trim()
-      check(merchant, '请填写商户或对方名称')
-      const entry = {
-        id: edit ? edit.id : UUID.string(), txId, type: v.type,
-        amount: moneyValue(v.amount), category: v.category, merchant,
-        datetime: cleanDate(v.datetime), note: String(v.note || '').trim()
-      }
+      const entry = validatedEntry(v, txId, settings, edit && edit.id)
       if (edit) Object.assign(edit, entry)
       else entries.unshift(entry)
       try { db.saveBook() }
@@ -262,6 +401,7 @@ async function handleAction(store, session, msg) {
   }
   if (done) {
     session.pending = null
+    session.batch = null
     try { await store.clearInbox(session.inbox) }
     catch (_) { result.toast = (result.toast ? result.toast + '，' : '') + '收件箱未能清空，请检查文件' }
     session.inbox = ''
@@ -277,11 +417,14 @@ function safeJSON(data) {
 }
 
 async function showDashboard(store, data) {
-  const direct = inputText(args.shortcutParameter) || inputText((args.queryParameters || {}).ocr)
+  const query = Object.assign({}, typeof URLScheme !== 'undefined' ? URLScheme.allParameters() : {}, args.queryParameters || {})
+  const payload = batchPayload(query)
+  const batch = payload == null ? null : prepareBatch(decodeBillPages(payload), data)
+  const direct = batch ? '' : inputText(args.shortcutParameter) || inputText(query.ocr)
   // 同一段文字有时会被快捷指令同时写入文件和参数。只清理本次实际处理的文本。
   let inbox = ''
   try {
-    const saved = await store.read(INBOX, '')
+    const saved = batch ? '' : await store.read(INBOX, '')
     if (!direct || saved.trim() === direct) inbox = saved
   } catch (error) {
     if (!direct) throw error
@@ -289,9 +432,9 @@ async function showDashboard(store, data) {
   const text = direct || inbox.trim()
   const pending = text ? parseOCR(text) : null
   const duplicate = pending && duplicateOf(data.entries, pending.txId) ? DUPLICATE : ''
-  const session = { data, pending: duplicate ? null : pending, inbox }
+  const session = { data, batch, pending: duplicate ? null : pending, inbox }
   const view = new WebView()
-  const initial = { data, draft: session.pending, raw: session.pending ? text : '', duplicate }
+  const initial = { data, batch, draft: session.pending, raw: session.pending ? text : '', duplicate }
   if (duplicate) {
     try { await store.clearInbox(inbox) }
     catch (_) { initial.warning = '收件箱未能清空，请检查文件' }
@@ -450,6 +593,216 @@ function parseOCR(text, now = new Date()) {
   const category = type === "income" ? "收入" : rule ? rule[0] : "其他";
   return { txId, type, amount: best.amount, category, merchant, datetime, note: "" };
 }
+
+// 连续记账按屏解析，每屏保留原顺序和重叠行。列表不能套用单笔识别的当前时间兜底。
+function parseBillPages(pages, now = new Date()) {
+  const rows = []
+  let missed = 0, header = null
+  const pad = n => String(n).padStart(2, '0')
+  const month = now.getMonth() + 1
+  function yearFor(m, d) {
+    if (header) return header.year - (m - header.month > 6 ? 1 : 0)
+    return now.getFullYear() - (m > month || (m === month && d > now.getDate()) ? 1 : 0)
+  }
+  function timestamp(y, m, d, h, min, sec) {
+    const date = new Date(y, m - 1, d)
+    if (date.getFullYear() !== y || date.getMonth() !== m-1 || date.getDate() !== d ||
+        h > 23 || min > 59 || sec > 59) return ''
+    return [y, pad(m), pad(d)].join('-') + 'T' + [h, min, sec].map(pad).join(':')
+  }
+  const stamp = /(?:(今天|昨天|前天)|(?:(20\d\d)\s*[年./-]\s*)?(\d{1,2})\s*[月./-]\s*(\d{1,2})\s*日?)\s*[T ]?(\d{1,2})\s*:\s*(\d\d)(?:\s*:\s*(\d\d))?(?!\d)/g
+  const money = /([+-]\s*¥?|¥\s*[+-])\s*((?:\d{1,3}(?:,\d{3}){1,3}|\d{1,10})(?:\s*\.\s*\d{1,2})?)(?![\d.,:])\s*元?/g
+  const closed = /交易关闭|订单关闭|退款关闭|已(?:全额|部分)?退款|退款成功|付款失败|支付失败|交易失败|已撤销|已取消|等待付款|退款中|待支付/
+  const noise = /^(?:我的账单|微信支付|支付宝|云闪付|账单|账单详情|全部账单|全部类型|全部交易|交易记录|筛选|统计|搜索|收支分析|月账单|支付成功|收款成功|交易成功|付款成功|已支付|已收钱|支付时间|交易时间|付款时间|收款时间|收支明细|没有更多了|零钱|银行卡|金额|复制|今天|昨天|前天)$/
+  pages.forEach((raw, index) => {
+    const names = [], dates = [], amounts = [], blocked = [], ids = [], transit = []
+    let dayTitle = '', totals = 0
+    const lines = String(raw || '').normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g,'')
+      .replace(/[−﹣–—‐‑]/g,'-').replace(/([+-]\s*¥?|¥\s*[+-]?)\s*\r?\n\s*(?=\d+[.,])/g,'$1')
+      .replace(/((?:交易单号|商户单号|订单号|流水号|交易号)\s*[:#]?)\s*\r?\n\s*(?=[A-Za-z0-9]{14,36})/g,'$1')
+      .replace(/(\d{1,2}\s*[月./-]\s*\d{1,2}日?|今天|昨天|前天)\s*\r?\n\s*(?=\d{1,2}\s*:)/g,'$1 ')
+      .split(/[\r\n]+/)
+      .flatMap(line => {
+        // 部分识别器把整列金额拼成一行。只在整行均为金额时拆分，保留无符号的位置。
+        const compact = line.replace(/\s+/g,'')
+        const prices = compact.match(/(?:[+-]¥?|¥[+-]?)?(?:\d{1,3}(?:,\d{3}){1,3}|\d{1,10})\.\d{2}元?/g)
+        return prices && prices.length > 1 && prices.join('') === compact ? prices : [line]
+      })
+    lines.forEach((line, i) => {
+      let s = line.trim().replace(/\s+/g,' ').replace(/([\u4e00-\u9fff]) (?=[\u4e00-\u9fff])/g,'$1')
+      // 支付宝有时会把顶部导航和截屏反馈按钮读到商户与金额之间。
+      if (/^(?:[^\u4e00-\u9fff]{0,3}搜索|全部|服务中|待评价|筛选|反馈与投诉|退|退款)[、,.。·:▼▾~]*$/.test(s) ||
+          /^(?:仅展示近|更多记录可通过)/.test(s)) return
+      const heading = s.match(/^(?:(20\d\d)\s*年\s*)?(\d{1,2})\s*月(?!\s*\d)/)
+      if (heading && +heading[2] >= 1 && +heading[2] <= 12) {
+        header = { year: +heading[1] || yearFor(+heading[2], 1), month: +heading[2] }
+        dayTitle = ''
+        s = s.slice(heading[0].length).trim()
+      }
+      if (!s) return
+      if (/^(?:[本当]月|本年|月总|总|累计|月度|全部|共计|合计|当日)?(?:支出|收入|结余|收支|余额|总额|合计|总计|账单统计|可用余额|零钱余额|剩余预算)/.test(s)) {
+        if (!/\d/.test(s)) totals += (s.match(/支出|收入|余额|合计|总计/g) || []).length
+        return
+      }
+      if (totals && /^[¥+\d.,\s元-]+$/.test(s)) { totals--; return }
+      totals = 0
+      // 截断的日期仍占一个行位，不能把它的金额顺移到下一笔。保留空时间供后续剔除。
+      if (names.length && (!dates.length || names[names.length-1].i > dates[dates.length-1].i) &&
+          /^(?:[^\d\s]{1,2}\s+\d{1,2}\s*[./-]\s*\d{1,2}|\d{1,2}[-月/.]\d{1,2}日?(?:\s+\d{1,2}:?|\d{1,2}:))$/.test(s)) {
+        dates.push({i, value: ''})
+        return
+      }
+      if (/^(?:今天|昨天|前天|20\d\d[年./-]\d{1,2}[月./-]\d{1,2}日?|\d{1,2}[月/-]\d{1,2}日?)$/.test(s)) {
+        dayTitle = s
+        return
+      }
+      if (dayTitle && !/\d[月./-]\d|今天|昨天|前天/.test(s.replace(money,''))) {
+        s = s.replace(/(\d{1,2}:\d{2})/,dayTitle+' $1')
+      }
+      const status = s.match(closed)
+      if (status) {
+        blocked.push({ i, status: status[0] })
+        s = s.replace(closed,' ')
+      }
+      s = s.replace(/(?:自动|免密|代)?扣款成功|自动支付成功/g,' ').trim()
+      const refund = /^退款\s*[-:]\s*(?=\S)/.test(s)
+      if (refund) s = s.replace(/^退款\s*[-:]\s*/, '')
+      s = s.replace(/(?:交易单号|商户单号|订单号|流水号|交易号)\s*[:#]?\s*([A-Za-z0-9]{14,36})(?![A-Za-z0-9])/g,
+        (_, id) => { ids.push({ i, id }); return ' ' })
+      s = s.replace(stamp, (_, relative, y, m, d, h, min, sec) => {
+        if (relative) {
+          const day = new Date(now.getFullYear(), month-1, now.getDate()-['今天','昨天','前天'].indexOf(relative))
+          y = day.getFullYear(); m = day.getMonth()+1; d = day.getDate()
+        }
+        dates.push({ i, value: timestamp(+y || yearFor(+m,+d), +m, +d, +h, +min, +(sec || 0)) })
+        return ' '
+      })
+      const before = amounts.length
+      s = s.replace(money, (full, sign, number, offset) => {
+        if (!number.includes('.') && offset && /\d/.test(s[offset-1])) return full
+        const amount = Number(number.replace(/[,\s]/g,''))
+        amounts.push({ i, amount, type: sign.includes('+') ? 'income' : 'expense', short: !/\.\s*\d\d$/.test(number) })
+        return ' '
+      })
+      // 支付宝退款可能不显示正号。保留无符号金额的列位置，不用它猜普通交易的收支。
+      if (amounts.length === before) {
+        s = s.replace(/¥?\s*((?:\d{1,3}(?:,\d{3}){1,3}|\d{1,10})\s*\.\s*\d{2})\s*元?\s*$/,
+          (full, number, offset) => {
+            if (offset && /[\d.,:]/.test(s[offset-1])) return full
+            amounts.push({ i, amount: Number(number.replace(/[,\s]/g,'')), type: '' })
+            return ' '
+          })
+      }
+      s = s.replace(/(?:^|[\s|·•])交通出行(?=$|[\s|·•])/g, () => { transit.push(i); return ' ' })
+      s = s.replace(/^(?:商户全称|收款方|商家名称|商户:)[: ]*/, '')
+        .replace(/(?:支付成功|交易成功|已支付|收款成功|付款成功|已收钱|¥?\s*\d[\d,]*\.\d\d\s*元?)$/,'')
+        .replace(/^[\s<>|·•:]+|[\s<>|·•:]+$/g,'')
+      if (!s || noise.test(s) || /^(?:账单列表|餐饮美食|日用百货|交通出行|服饰装扮|生活服务|休闲娱乐|医疗健康|文化休闲|家居家装|充值缴费|运动户外|数码电器|酒店旅游|美容美发|商业服务|转账红包|其他消费|其他)$/.test(s) ||
+          !/[a-z\u4e00-\u9fff]/i.test(s) ||
+          /^(?:\d{1,2}:\d{2}|20\d\d年|[A-Za-z0-9]{14,36}$|(?:日期|交易单号|订单号|流水号)$)/.test(s)) return
+      names.push({ i, merchant: s, refund, warning: '' })
+    })
+
+    // 商户通常在时间的同一行或上一行。用时间定位左列，窗口标题和底栏文字不能占金额行位。
+    const owner = i => {
+      let lo = 0, hi = names.length
+      while (lo < hi) {
+        const j = (lo + hi) >> 1
+        if (names[j].i <= i) lo = j+1
+        else hi = j
+      }
+      return names[lo-1]
+    }
+    for (const i of transit) { const row = owner(i); if (row) row.transit = true }
+    for (const {i, status} of blocked) {
+      let row = owner(i)
+      // 整列金额排在文字之后时，金额旁的「已全额退款」属于该金额，不能错删末行。
+      if (dates.length && amounts.length && amounts[0].i > dates[dates.length-1].i && i >= amounts[0].i) {
+        for (let j = amounts.length-1; j >= 0; j--) {
+          if (amounts[j].i > i) continue
+          if (amounts[j].i < i && amounts.length < dates.length) {
+            // 若该列少一笔且状态独占一行，留空位让后面的金额仍能对齐。
+            amounts.splice(j+1, 0, { i, closed: true })
+            row = null
+          } else row = amounts[j]
+          break
+        }
+      }
+      if (row && !(row.refund && status === '退款成功')) row.closed = true
+    }
+    for (const item of ids) { const row = owner(item.i); if (row && !row.txId) row.txId = item.id }
+    function pair(items, key) {
+      let targets = items.length === names.length ? names : names.filter(n => !n.closed)
+      if (key === 'sum') {
+        const dated = names.filter(n => n.date)
+        const column = amounts.length >= 2 && dated.length >= 2 &&
+          (amounts[0].i > dates[dates.length-1].i || amounts[amounts.length-1].i < dated[0].i)
+        if (column) {
+          // 右侧金额可能被整体读到最后。列长不一致时仅提供候选，缺失的字段不能补造。
+          const visible = dated.filter(n => !n.closed)
+          const slots = amounts.length === visible.length ? visible : dated
+          slots.forEach((name, j) => {
+            name.sum = amounts[j]
+            name.warning = slots.length === amounts.length ? '分栏识别，请核对商户、金额和时间' :
+              '金额列不完整，请对照原文逐笔核对'
+          })
+          return Math.max(0, amounts.length-slots.length)
+        }
+        if (items.length === dated.length && amounts.every(a => {
+          const row = owner(a.i)
+          return !row || row.date
+        })) {
+          targets = dated
+        }
+      }
+      if (items.length === targets.length) {
+        targets.forEach((name, j) => { name[key] = items[j] })
+        return 0
+      }
+      let unused = 0
+      for (const item of items) {
+        const row = owner(item.i)
+        if (!row || row[key]) {
+          if (row && row[key].i !== row.i) row[key] = { i: item.i }
+          unused++
+        } else {
+          row[key] = item
+          if (item.i !== row.i && key === 'sum') row.warning = '这一屏的行数不齐，请核对'
+        }
+      }
+      return unused
+    }
+    const unused = Math.max(pair(dates,'date'), pair(amounts,'sum'))
+    const ranges = names.map(n => {
+      const points = [n.i, n.date && n.date.i, n.sum && n.sum.i].filter(Number.isInteger)
+      return [Math.min(...points),Math.max(...points)]
+    })
+    let incomplete = 0
+    for (let j = 0; j < names.length; j++) {
+      const item = names[j]
+      if (item.closed || (item.sum && item.sum.closed)) continue
+      if (!item.sum || !item.sum.amount || (!item.sum.type && !item.refund) || !item.date || !item.date.value) {
+        if (item.sum || item.date) incomplete++
+        continue
+      }
+      const { merchant, sum, date } = item
+      const type = sum.type || 'income'
+      if (!sum.type) item.warning = '退款金额没有正负号，请核对收支'
+      if (item.refund && type === 'expense') item.warning = '退款显示为支出，请核对收支'
+      if (sum.short) item.warning = '金额小数位不齐，请核对'
+      if (!item.warning && ((j && ranges[j-1][1] >= ranges[j][0]) || (ranges[j+1] && ranges[j+1][0] <= ranges[j][1]))) {
+        item.warning = '分栏识别，请核对商户、金额和时间'
+      }
+      const category = type === 'income' ? '收入' : item.transit ? '交通' :
+        parseOCR(merchant + '\n-' + sum.amount.toFixed(2), now).category
+      rows.push({ txId: item.txId || '', type, amount: sum.amount, merchant, category,
+        datetime: date.value, note: '', page: index+1, warning: item.warning })
+    }
+    missed += Math.max(unused,incomplete)
+  })
+  return { rows, missed }
+}
+
 // 桌面组件只读取账本。月度合计按本地日历计算，最近消费可跨月。
 async function makeLedgerWidget(entries, settings) {
   const now = new Date()
@@ -747,6 +1100,36 @@ details[open]>summary>svg{transform:rotate(90deg)}
 .form .sum input{font-size:26px;font-weight:620}
 .form pre{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:var(--paper);padding:12px;margin:0;border-radius:12px}
 .form details summary{font-size:13px;padding:4px 0;color:var(--muted)}
+.sheet.review{display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(12px + env(safe-area-inset-bottom));max-height:95%}
+.review .sheetHead{flex:none;padding:10px 0}
+.review .sheetHead .link{min-width:44px;min-height:44px}
+.reviewBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:12px;scroll-padding:10px 0}
+.reviewIntro{border-radius:18px;padding:14px;background:var(--mint);color:var(--green)}
+.reviewIntro p,.reviewHint,.reviewRaw pre{margin-top:5px;font-size:13px;line-height:1.55}
+.reviewHint{color:var(--muted);padding:5px 0}
+.reviewRaw{margin-top:10px}
+.reviewRaw summary{padding:11px 0}
+.reviewRaw summary span{font-size:13px;color:var(--pos)}
+.reviewRaw pre{background:var(--paper);border-radius:14px;padding:12px;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto}
+.samePage>summary{font-size:14px;color:var(--muted);background:var(--paper);border-radius:13px;padding:12px}
+.reviewBar{background:var(--paper);border-radius:13px;padding:0 12px;margin-bottom:8px}
+.reviewBar .link{min-height:44px;flex:none}
+.reviewRow{display:flex;align-items:flex-start;border-top:1px solid var(--line)}
+.reviewPick{display:grid;place-items:center;width:44px;height:65px;margin-left:-7px;flex:none}
+.reviewPick[aria-checked=true] .mark{background:var(--mint);border-color:transparent;color:var(--green)}
+.reviewRow summary{font-weight:500;min-height:65px;gap:5px}
+.reviewRow summary small,.reviewRow summary b{display:block}
+.reviewRow summary small{margin-top:3px;overflow-wrap:anywhere}
+.reviewRow .amount{max-width:45%;text-align:right}
+.reviewRow .form{gap:10px;padding:0 0 16px;grid-template-columns:minmax(0,1fr)}
+.reviewRow .flag{overflow-wrap:anywhere;background:var(--peach);color:var(--rust);font-size:12px;border-radius:10px;line-height:1.45;margin:0 0 12px;padding:6px 9px}
+.reviewRow.locked .flag{background:var(--paper);color:var(--muted)}
+.reviewRow.locked summary{color:var(--muted)}
+.reviewFoot{flex:none;border-top:1px solid var(--line);padding-top:10px}
+.reviewFoot .totals{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 9px;font-size:13px}
+.reviewFoot b{margin-left:4px;overflow-wrap:anywhere}
+.reviewFoot .totals span:last-child{text-align:right}
+@media(max-height:500px){.review .sheetHead{padding:0}.sheet.review{max-height:100%}.reviewFoot{padding-top:5px}.reviewFoot .totals{margin-bottom:4px}}
 #toast{position:fixed;z-index:30;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);padding:12px 18px;box-shadow:0 6px 30px #09170d30;background:#1B3B24;color:#fff;border-radius:20px;max-width:92%;width:max-content;font-size:14px;text-align:center;pointer-events:none}
 body.blocked{overflow:hidden}
 body.busy button,body.busy input[type=range]{pointer-events:none}
@@ -788,6 +1171,7 @@ function ledgerApp(initial) {
     x:'m6 6 12 12M6 18 18 6',right:'m9 5 7 7-7 7',next:'M5 12h14m-6-6 6 6-6 6',
     refresh:'M20 11a8 8 0 1 0-2 7M20 5v6h-6',
     check:'m5 12 4 4L19 6',up:'M5 19 19 5M7 5h12v12',down:'M19 5 5 19m12 0H5V7',
+    lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
     search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
     scan:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5m2-3h14',
     edit:'M4 20l1-5L17 3l4 4L9 19Zm10-14 4 4',
@@ -840,6 +1224,11 @@ function ledgerApp(initial) {
   }
   async function request(msg) {
     if (waiting) return
+    const reviewing = sheetMode==='review'
+    if (reviewing) {
+      sheet.inert = true
+      if (msg.op==='importBatch') $('reviewSave').textContent='正在入账…'
+    }
     const r = await new Promise(resolve => {
       waiting = resolve
       document.body.classList.add('busy')
@@ -850,11 +1239,21 @@ function ledgerApp(initial) {
         send(packet)
       } else queued = packet
     })
+    if (reviewing) sheet.inert = false
     if (r.error) {
+      if (reviewing) reviewTotals()
       if (msg.op === 'budget' && modal.hidden) render()
       toast(r.error, 4200)
       return
     }
+    if (msg.op==='importBatch') {
+      page='list'
+      for (const item of msg.value) {
+        folds.set(item.datetime.slice(0,4),true)
+        folds.set(item.datetime.slice(0,7),true)
+      }
+    }
+    if (msg.op==='importBatch' || msg.op==='cancelOCR') initial.batch = null
     if (msg.op !== 'refresh') closeSheet()
     if (msg.ocr || msg.op === 'cancelOCR') { initial.raw = ''; initial.draft = null }
     if (r.data) {
@@ -1076,8 +1475,10 @@ function ledgerApp(initial) {
 
   function openSheet(mode, title, body) {
     sheetMode = mode
+    sheet.classList.toggle('review',mode==='review')
     sheet.innerHTML = `<div class="between sheetHead"><h2 id="sheetTitle">${title}</h2>
-      <button class="icon" aria-label="关闭" data-act="close">${icon('x')}</button></div>${body}`
+      ${mode==='review'?'<button class="link" data-act="close">取消</button>':
+        `<button class="icon" aria-label="关闭" data-act="close">${icon('x')}</button>`}</div>${body}`
     modal.hidden = false
     document.body.classList.add('blocked')
     main.inert = nav.inert = true
@@ -1085,13 +1486,14 @@ function ledgerApp(initial) {
   }
   function closeSheet() {
     sheetMode = ''
+    sheet.classList.remove('review')
     modal.hidden = true
     sheet.innerHTML = ''
     document.body.classList.remove('blocked')
     main.inert = nav.inert = false
   }
   function cancel() {
-    if (sheetMode==='ocr') request({op:'cancelOCR'})
+    if (sheetMode==='ocr' || sheetMode==='review') request({op:'cancelOCR'})
     else closeSheet()
   }
   function duplicateSheet(text) {
@@ -1132,6 +1534,171 @@ function ledgerApp(initial) {
       ${v.id?`<button type="button" class="danger" data-act="deleteOne" data-id="${key}">删除这笔账单</button>`:
         '<button type="button" class="border" data-act="close">取消</button>'}
       </form>`)
+  }
+  // 连续记账只在快捷指令传来多屏草稿时显示。编辑始终保留原始下标。
+  function reviewAmount(value) {
+    const s=String(value).trim().replace(/，/g,',')
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s)) return 0
+    const n=cents(Number(s.replace(/,/g,'')))
+    return n>0 && n<=999999999999 ? n : 0
+  }
+  // 整屏勾选只改齐全且没有重复提示的行。其他行（含手工勾选的疑似重复行）保持原样。
+  function reviewPageIndices(screen) {
+    const indices=[]
+    initial.batch.rows.forEach((x,index)=>{
+      if (x.page===screen && !x.locked && !x.duplicate && x.merchant.trim() &&
+          reviewAmount(x.amount) && x.datetime && ['expense','income'].includes(x.type) &&
+          data.settings.categories.includes(x.category)) indices.push(index)
+    })
+    return indices
+  }
+  function setReviewPick(index,pick) {
+    const x=initial.batch.rows[index]
+    if (x.locked) return
+    x.selected=pick
+    const button=$('pick-'+index)
+    button.setAttribute('aria-checked',String(pick))
+    button.querySelector('.mark').innerHTML=pick?icon('check',15):''
+  }
+  function reviewTotals() {
+    const save=$('reviewSave')
+    if (!save) return
+    for (const button of sheet.querySelectorAll('[data-act="reviewPage"]')) {
+      const screen=Number(button.dataset.id)
+      const indices=reviewPageIndices(screen)
+      const all=indices.length>0 && indices.every(i=>initial.batch.rows[i].selected)
+      button.disabled=!indices.length
+      button.textContent=all?'取消本屏':'勾选本屏'
+      button.previousElementSibling.textContent=!indices.length?'请先补全账单信息':
+        all?'本屏已选 '+initial.batch.rows.filter(x=>x.page===screen && x.selected).length+' 笔':'请先核对本屏，再勾选'
+    }
+    const picked=initial.batch.rows.filter(x=>x.selected && !x.locked)
+    const amounts={expense:0,income:0}
+    for (const x of picked) {
+      const n=reviewAmount(x.amount)
+      amounts[x.type]=n ? amounts[x.type]+n : NaN
+    }
+    for (const type of ['expense','income']) {
+      $('review-'+type).textContent=Number.isFinite(amounts[type]) ? cash(amounts[type]) : '待补金额'
+    }
+    save.disabled=!picked.length
+    save.textContent=picked.length ? '已选 '+picked.length+' 笔 · 确认入账' : '请先勾选账单'
+  }
+  function reviewCaption(x) {
+    const amount=reviewAmount(x.amount), income=x.type==='income'
+    const date=x.datetime ? x.datetime.slice(0,16).replace('T',' ') : '待补时间'
+    return `<span class="fill"><b class="short">${esc(x.merchant.trim()||'待补商户')}</b>
+      <small>${esc(date)} · ${esc(x.category)}</small></span>
+      <span class="amount ${income?'positive':''}">${amount?(income?'+':'−')+cash(amount):'待补金额'}</span>
+      ${icon('right',15)}`
+  }
+  function reviewRow(x,index) {
+    const reason=x.locked ? (x.duplicate || '交易单号重复')+'，已跳过' :
+      [x.duplicate,x.warning].filter(Boolean).join(' · ')
+    return `<div class="reviewRow ${x.locked?'locked':''}">
+      <button id="pick-${index}" class="reviewPick" role="checkbox" aria-checked="${x.selected}" aria-label="第 ${index+1} 笔"
+        data-act="reviewPick" data-id="${index}" ${x.locked?'disabled':''}>
+        ${x.locked?icon('lock',18):`<span class="mark">${x.selected?icon('check',15):''}</span>`}
+      </button>
+      <div class="fill">
+        <details id="review-${index}" data-review="${index}">
+          <summary>${reviewCaption(x)}</summary>
+          ${x.locked?`<p class="reviewHint">交易单号　${esc(x.txId)}</p>`:''}
+        </details>
+        ${reason?`<p class="flag">${esc(reason)}</p>`:''}
+      </div></div>`
+  }
+  function reviewSheet() {
+    const {rows:items,pages,missed}=initial.batch
+    const groups=pages.map(()=>[])
+    let locked=0, similar=0, flagged=0
+    items.forEach((x,index)=>{
+      if (x.locked) locked++
+      else if (x.duplicate) similar++
+      else if (x.warning) flagged++
+      x.selected=!!(x.selected && !x.locked && !x.warning && !x.duplicate)
+      groups[x.page-1].push(index)
+    })
+    const blank=pages.filter(p=>!p.trim()).length
+    const stats=[pages.length+' 屏', '共 '+items.length+' 条']
+    if (blank) stats.push(blank+' 屏没读到文字')
+    if (similar) stats.push(similar+' 条疑似重复')
+    if (flagged) stats.push(flagged+' 笔待核对')
+    if (locked) stats.push(locked+' 条单号重复')
+    const tip=!items.length ? '没识别到账单。请让商户、时间和金额完整显示，再试一次。'
+      : locked===items.length ? '这些交易已记过，取消即可返回。'
+      : '点账单可以修改。整屏勾选会跳过疑似重复项，请单独核对。'
+    function reviewGroup(group) {
+      if (!group.length) return '<p class="reviewHint">可打开单笔账单详情，单独补记。</p>'
+      const html=group.map(j=>reviewRow(items[j],j)).join('')
+      if (group.some(j=>!items[j].duplicate)) return html
+      return `<details class="samePage"><summary><span class="fill">这一屏都可能记过了</span>展开核对 ${icon('right',15)}</summary>${html}</details>`
+    }
+    const sections=groups.map((group,i)=>`<details class="reviewRaw">
+      <summary><b class="fill">第 ${i+1} 屏 · ${group.length} 笔</b><span>查看原文</span>${icon('right',15)}</summary>
+      <pre>${esc(pages[i]||'这一屏没有识别到文字。')}</pre></details>
+      ${group.some(j=>!items[j].locked && !items[j].duplicate)?
+        `<div class="between reviewBar"><small class="fill"></small>
+          <button class="link" data-act="reviewPage" data-id="${i+1}"></button></div>`:''}
+      ${reviewGroup(group)}`).join('')
+    openSheet('review','连续记账',`<div class="reviewBody">
+      <div class="reviewIntro"><b>${stats.join(' · ')}</b><p>${tip}</p></div>
+      ${missed?`<p class="reviewHint">另有 ${esc(missed)} 处未识别，请核对原文，有遗漏可单独补记。</p>`:''}
+      ${sections}</div>
+      ${items.length>locked?`<div class="reviewFoot" aria-live="polite">
+        <div class="totals"><span>支出<b id="review-expense"></b></span>
+        <span>收入<b class="positive" id="review-income"></b></span></div>
+        <button class="primary" id="reviewSave" data-act="reviewSave"></button></div>`:
+        '<div class="reviewFoot"><button class="primary" data-act="close">返回账本</button></div>'}`)
+    if (items.length>locked) reviewTotals()
+  }
+  // 只给展开的行创建编辑器，避免多屏账单同时加载大量日期控件。
+  function reviewEditor(details) {
+    const index=Number(details.dataset.review)
+    const x=initial.batch.rows[index]
+    if (x.locked || details.querySelector('form')) return
+    const categories=data.settings.categories.map(c=>[c,c])
+    details.insertAdjacentHTML('beforeend',`<form class="form" data-review="${index}">
+      ${field('商户 / 对方','merchant',x.merchant,'placeholder="填写商户或对方名称" required')}
+      ${field('金额（元）','amount',x.amount?Number(x.amount).toFixed(2):'',amountAttrs)}
+      <div class="half">${selectField('收支','type',[['expense','支出'],['income','收入']],x.type)}
+        ${selectField('分类','category',categories,x.category)}</div>
+      ${field('交易时间','datetime',x.datetime,'type="datetime-local" step="1" required')}
+      ${field('备注','note',x.note,'placeholder="选填"')}
+      ${x.txId?`<small>交易单号　${esc(x.txId)}</small>`:''}</form>`)
+  }
+  function reviewChange(el) {
+    const form=el.form
+    if (!form || form.dataset.review==null || waiting) return
+    const x=initial.batch.rows[Number(form.dataset.review)]
+    if (x[el.name]===el.value && el.name!=='type') return
+    x[el.name]=el.value
+    if (el.name==='type') x.category=form.elements.namedItem('category').value
+    form.parentElement.querySelector('summary').innerHTML=reviewCaption(x)
+    reviewTotals()
+  }
+  function importReview() {
+    const value=[]
+    for (const [index,x] of initial.batch.rows.entries()) {
+      if (!x.selected || x.locked) continue
+      const merchant=x.merchant.trim(), amount=reviewAmount(x.amount)
+      if (!merchant || !amount || !x.datetime) {
+        const details=$('review-'+index)
+        const group=details.closest('.samePage')
+        if (group) group.open=true
+        details.open=true
+        reviewEditor(details)
+        const name=!merchant?'merchant':!amount?'amount':'datetime'
+        const el=details.querySelector('form').elements.namedItem(name)
+        el.focus()
+        el.scrollIntoView({block:'center'})
+        toast(!merchant?'请补全商户名称':!amount?'金额须大于零，最多两位小数':'请补全交易时间')
+        return
+      }
+      value.push({index,merchant,type:x.type,amount:amount/100,category:x.category,
+        datetime:x.datetime.length===16?x.datetime+':00':x.datetime,note:x.note||''})
+    }
+    if (value.length) request({op:'importBatch',value})
   }
   function planSheet(plan,kind) {
     const p = plan || {kind:kind||'monthly',total:12,paid:0}
@@ -1184,6 +1751,20 @@ function ledgerApp(initial) {
       case 'manual': entrySheet(); break
       case 'scan': request({op:'scan'}); break
       case 'close': cancel(); break
+      case 'reviewPick': {
+        const index=Number(id)
+        setReviewPick(index,!initial.batch.rows[index].selected)
+        reviewTotals()
+        break
+      }
+      case 'reviewPage': {
+        const indices=reviewPageIndices(Number(id))
+        const pick=indices.some(i=>!initial.batch.rows[i].selected)
+        indices.forEach(i=>setReviewPick(i,pick))
+        reviewTotals()
+        break
+      }
+      case 'reviewSave': importReview(); break
       case 'entry':
         if (!batch) entrySheet(rows.find(x=>x.id===id))
         else {
@@ -1224,6 +1805,7 @@ function ledgerApp(initial) {
   document.addEventListener('click',handleClick)
   document.addEventListener('input',event=>{
     const el=event.target
+    if (sheetMode==='review') return reviewChange(el)
     if (el.id==='search') {
       search=el.value
       selected.clear()
@@ -1251,6 +1833,7 @@ function ledgerApp(initial) {
       const next=el.value==='income'?'收入':(category.value==='收入'?'其他':category.value)
       if (data.settings.categories.includes(next)) category.value=next
     }
+    if (sheetMode==='review') reviewChange(el)
   })
   document.addEventListener('submit',event=>{
     event.preventDefault()
@@ -1264,6 +1847,7 @@ function ledgerApp(initial) {
   document.addEventListener('toggle',event=>{
     const el=event.target
     if (el.isConnected && el.dataset.key) folds.set(el.dataset.key,el.open)
+    if (el.isConnected && el.open && el.dataset.review!=null) reviewEditor(el)
   },true)
   document.addEventListener('keydown',e=>{
     if (e.key==='Escape' && !modal.hidden && !waiting) cancel()
@@ -1275,7 +1859,8 @@ function ledgerApp(initial) {
     if (!document.hidden && modal.hidden && !waiting) request({op:'refresh'})
   })
   render()
-  if (initial.duplicate) duplicateSheet(initial.duplicate)
+  if (initial.batch) reviewSheet()
+  else if (initial.duplicate) duplicateSheet(initial.duplicate)
   else if (initial.draft) entrySheet(initial.draft,true)
   if (initial.warning) toast(initial.warning,4200)
 

@@ -43,5 +43,5 @@ with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
 print(archive.name)
 
 if args.site:
-    for path in [script, archive]:
+    for path in [script, archive, ROOT / "shortcuts" / (MENU_NAME + ".shortcut")]:
         shutil.copyfile(path, ROOT / "docs" / path.name)

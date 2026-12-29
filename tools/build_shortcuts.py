@@ -9,6 +9,9 @@ import uuid
 from pathlib import Path
 
 SCRIPT_URL = "scriptable:///run/taptap?ocr="
+BATCH_URL = "scriptable:///run/taptap?batch64="
+PAGE_SEPARATOR = "\n--TAP2--\n"
+PAGE_COUNT = 4
 ALIPAY_BILLS = "alipays://platformapi/startapp?appId=20000003"
 MENU_NAME = "taptap"
 PHOTO_NAME = "taptap 相册"
@@ -66,21 +69,36 @@ def build(name, color, source, output_name, **options):
     }
 
 
+def page_token(pages):
+    """按截屏顺序放入同一段文本。末尾标记可让脚本拒收被截断的内容。"""
+    value, variables = "TAP2_BEGIN\n", {}
+    for index, page in enumerate(pages):
+        if index:
+            value += PAGE_SEPARATOR
+        offset = len(value.encode("utf-16-le")) // 2
+        variables[f"{{{offset}, 1}}"] = page
+        value += "\ufffc"
+    return {"WFSerializationType": "WFTextTokenString", "Value": {
+        "string": value + "\nTAP2_END", "attachmentsByRange": variables,
+    }}
+
+
 def build_menu():
-    """三个分支互斥，只有选择记账后才截屏。"""
+    """四个分支互斥，只有选择记账后才截屏。"""
     workflow = build(MENU_ID_SEED, 2071128575, "takescreenshot", "Screenshot")
     workflow["WFWorkflowName"] = MENU_NAME
     scan = workflow["WFWorkflowActions"]
     actions = []
-    titles = ["打开微信", "打开支付宝账单", "记当前账单"]
+    titles = ["打开微信", "打开支付宝账单", "记当前账单", "连续记账"]
     group = str(uuid.uuid5(uuid.NAMESPACE_URL, MENU_ID_SEED + "/menu")).upper()
 
-    def add(action, **params):
+    def add(action, label="", **params):
         uid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{group}/{len(actions)}")).upper()
         actions.append({
             "WFWorkflowActionIdentifier": "is.workflow.actions." + action,
             "WFWorkflowActionParameters": dict(params, UUID=uid),
         })
+        return {"Type": "ActionOutput", "OutputName": label, "OutputUUID": uid}
 
     def menu(mode, **options):
         add("choosefrommenu", GroupingIdentifier=group, WFControlFlowMode=mode, **options)
@@ -97,6 +115,25 @@ def build_menu():
     # 留时间让菜单收起，避免截到菜单本身。
     add("delay", WFDelayTime=1)
     actions.extend(scan)
+    menu(1, WFMenuItemTitle=titles[3])
+    # 先拍完再取字，避免识别耗时不一致，也不让核对页面挡住下一屏。
+    shots = []
+    for i in range(PAGE_COUNT):
+        add("delay", WFDelayTime=4 if i else 2)
+        shots.append(add("takescreenshot", "Screenshot"))
+        if i + 1 < PAGE_COUNT:
+            add("vibrate")
+    pages = [add("extracttextfromimage", "Text from Image",
+                 WFImage={"WFSerializationType": "WFTextTokenAttachment", "Value": image})
+             for image in shots]
+    # 多屏中文直接 URL 编码容易超过应用接收上限。先转为无换行 Base64，再编码查询参数。
+    full = add("gettext", "Text", WFTextActionText=page_token(pages))
+    packed = add("base64encode", "Base64 Encoded", WFEncodeMode="Encode",
+                 WFBase64LineBreakMode="None", WFInput={"WFSerializationType": "WFTextTokenAttachment", "Value": full})
+    encoded = add("urlencode", "URL Encoded Text", WFEncodeMode="Encode", WFInput=text_token(packed))
+    # 先构造 URL 对象再打开，避免打开动作从长文本中只识别出半段地址。
+    destination = add("url", "URL", WFURLActionURL=text_token(encoded, BATCH_URL))
+    add("openurl", WFInput={"WFSerializationType": "WFTextTokenAttachment", "Value": destination})
     menu(2)
     workflow["WFWorkflowActions"] = actions
     return workflow
